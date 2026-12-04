@@ -1,8 +1,8 @@
 /* สมุดใจ — mood journal PWA. All data stays on this device (IndexedDB). */
 'use strict';
 {
-const VER='1.0.0';
-const NEWS={'1.0.0':'เวอร์ชันแรก: จดความรู้สึก แนบรูป สรุปสัปดาห์/เดือน/ปี และสำรองไฟล์'};
+const VER='1.0.1';
+const NEWS={'1.0.1':'หลังอัปเดตจะขึ้นบอกว่าเป็นเวอร์ชันล่าสุดแล้ว และมีปุ่มตรวจหาเวอร์ชันใหม่ในเมนู อื่นๆ','1.0.0':'เวอร์ชันแรก: จดความรู้สึก แนบรูป สรุปสัปดาห์/เดือน/ปี และสำรองไฟล์'};
 
 const ML=['เศร้ามาก','เศร้า','เฉยๆ','ดี','สุขมาก'];
 const col=m=>`var(--m${m})`;
@@ -315,14 +315,25 @@ document.addEventListener('selectstart',e=>{if(!e.target.closest('input,textarea
 /* ---------- version banners ---------- */
 function banner(html,btn,onBtn){const b=$('banner');b.innerHTML=`<div>${html}</div>${btn?`<button id="bnBtn">${btn}</button>`:''}<button class="x" id="bnX" aria-label="ปิด">✕</button>`;b.hidden=false;
   $('bnX').onclick=()=>{b.hidden=true};if(btn)$('bnBtn').onclick=onBtn}
+let swReg=null,offerUpdate=null;
+$('chkUpd').onclick=async()=>{
+  const b=$('chkUpd');b.disabled=true;b.textContent='กำลังตรวจ…';
+  try{if(swReg){await swReg.update();await new Promise(r=>setTimeout(r,1500))}}catch(_){}
+  b.disabled=false;b.textContent='ตรวจหาเวอร์ชันใหม่';
+  const w=swReg&&(swReg.waiting||swReg.installing);
+  if(w&&offerUpdate)offerUpdate(w);
+  else banner(`เป็นเวอร์ชันล่าสุดแล้ว (เวอร์ชัน ${VER})`);
+};
 const lastVer=lsGet('ver');
-if(lastVer&&lastVer!==VER)banner(`อัปเดตแล้ว (เวอร์ชัน ${VER})<small>${esc(NEWS[VER]||'')}</small>`);
+if(lastVer&&lastVer!==VER)banner(`อัปเดตเป็นเวอร์ชันล่าสุดแล้ว (เวอร์ชัน ${VER})<small>${esc(NEWS[VER]||'')}</small>`);
 lsSet('ver',VER);
 if('serviceWorker' in navigator&&location.protocol!=='file:'){
   let reloading=false;
   navigator.serviceWorker.addEventListener('controllerchange',()=>{if(reloading)return;reloading=true;location.reload()});
   navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(reg=>{
+    swReg=reg;
     const offer=w=>banner('มีเวอร์ชันใหม่<small>กดอัปเดตได้เลย ข้อมูลไม่หาย</small>','อัปเดต',()=>{flushDraft();w.postMessage('skip')});
+    offerUpdate=offer;
     if(reg.waiting&&navigator.serviceWorker.controller)offer(reg.waiting);
     reg.addEventListener('updatefound',()=>{const w=reg.installing;if(w)w.addEventListener('statechange',()=>{if(w.state==='installed'&&navigator.serviceWorker.controller)offer(w)})});
     document.addEventListener('visibilitychange',()=>{if(!document.hidden)reg.update().catch(()=>{})});
