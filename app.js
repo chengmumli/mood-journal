@@ -1,8 +1,8 @@
 /* สมุดใจ — mood journal PWA. All data stays on this device (IndexedDB). */
 'use strict';
 {
-const VER='1.0.1';
-const NEWS={'1.0.1':'หลังอัปเดตจะขึ้นบอกว่าเป็นเวอร์ชันล่าสุดแล้ว และมีปุ่มตรวจหาเวอร์ชันใหม่ในเมนู อื่นๆ','1.0.0':'เวอร์ชันแรก: จดความรู้สึก แนบรูป สรุปสัปดาห์/เดือน/ปี และสำรองไฟล์'};
+const VER='1.0.2';
+const NEWS={'1.0.2':'ครอปรูปได้ตอนเพิ่มรูป และแตะรูปในหน้าจดเพื่อครอปใหม่','1.0.1':'หลังอัปเดตจะขึ้นบอกว่าเป็นเวอร์ชันล่าสุดแล้ว และมีปุ่มตรวจหาเวอร์ชันใหม่ในเมนู อื่นๆ','1.0.0':'เวอร์ชันแรก: จดความรู้สึก แนบรูป สรุปสัปดาห์/เดือน/ปี และสำรองไฟล์'};
 
 const ML=['เศร้ามาก','เศร้า','เฉยๆ','ดี','สุขมาก'];
 const col=m=>`var(--m${m})`;
@@ -86,12 +86,50 @@ function renderList(){
 let cur={id:null,m:null,p:[]},curScr='list',draft=null,delArmed=false;
 $('moods').innerHTML=[-2,-1,0,1,2].map(m=>`<button class="mood" data-m="${m}">${face(m)}${ML[m+2]}</button>`).join('');
 $('when').innerHTML=[['ตอนนี้',0],['เมื่อวาน',1],['สัปดาห์ก่อน',7]].map(q=>`<button class="chip" data-back="${q[1]}">${q[0]}</button>`).join('');
-function renderPhotos(){$('fPhotos').innerHTML=cur.p.map((src,i)=>`<div class="ph"><img src="${esc(src)}" alt=""><button data-rmph="${i}" aria-label="ลบรูป">×</button></div>`).join('')+`<button class="addph" id="addph"><b>+</b>เพิ่มรูป</button>`}
-function shrink(file){return new Promise(res=>{const url=URL.createObjectURL(file),im=new Image();
-  im.onload=()=>{const k=Math.min(1,1280/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(url);res(c.toDataURL('image/jpeg',.8))};
-  im.onerror=()=>{URL.revokeObjectURL(url);res(null)};im.src=url})}
-$('f-file').addEventListener('change',async ev=>{const fs=[...ev.target.files];ev.target.value='';if(!fs.length)return;toast('กำลังใส่รูป…');
-  for(const f of fs){const d=await shrink(f);if(d)cur.p.push(d)}renderPhotos();saveDraftSoon()});
+function renderPhotos(){$('fPhotos').innerHTML=cur.p.map((src,i)=>`<div class="ph"><img src="${esc(src)}" data-crop="${i}" alt=""><button data-rmph="${i}" aria-label="ลบรูป">×</button></div>`).join('')+`<button class="addph" id="addph"><b>+</b>เพิ่มรูป</button>`}
+/* photos: load scaled, crop, store as ~1280px JPEG */
+function loadScaled(srcOrFile,max){return new Promise(res=>{const isFile=typeof srcOrFile!=='string',url=isFile?URL.createObjectURL(srcOrFile):srcOrFile,im=new Image();
+  im.onload=()=>{const k=Math.min(1,max/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);if(isFile)URL.revokeObjectURL(url);res(c.toDataURL('image/jpeg',.88))};
+  im.onerror=()=>{if(isFile)URL.revokeObjectURL(url);res(null)};im.src=url})}
+function cropImage(src){return new Promise(done=>{
+  const R=[['อิสระ',0],['1:1',1],['4:3',4/3],['3:4',3/4]];
+  const ov=document.createElement('div');ov.className='crop';
+  ov.innerHTML=`<div class="cbar"><button class="ghost" data-c="cancel">ยกเลิก</button><b>ครอปรูป</b><button class="cok" data-c="ok">ใช้รูปนี้</button></div>
+    <div class="stage"><img alt=""><div class="cbox"><span class="g1"></span><span class="g2"></span><i data-k="nw"></i><i data-k="ne"></i><i data-k="sw"></i><i data-k="se"></i></div></div>
+    <div class="ctools">${R.map((x,i)=>`<button class="chip ${i?'':'on'}" data-r="${i}">${x[0]}</button>`).join('')}<button class="chip" data-c="rot">หมุน ↻</button><button class="chip" data-c="full">ไม่ครอป</button></div>`;
+  $('app').appendChild(ov);
+  const stage=ov.querySelector('.stage'),img=ov.querySelector('img'),box=ov.querySelector('.cbox');
+  let ratio=0,k=1,dw=0,dh=0,ox=0,oy=0,rect={x:0,y:0,w:0,h:0},drag=null;
+  const draw=()=>{box.style.left=ox+rect.x+'px';box.style.top=oy+rect.y+'px';box.style.width=rect.w+'px';box.style.height=rect.h+'px'};
+  const setRatio=r=>{ratio=r;if(!r){rect={x:0,y:0,w:dw,h:dh}}else{let w=dw,h=w/r;if(h>dh){h=dh;w=h*r}rect={x:(dw-w)/2,y:(dh-h)/2,w,h}}draw()};
+  const layout=()=>{const sw=stage.clientWidth,sh=stage.clientHeight;k=Math.min(sw/img.naturalWidth,sh/img.naturalHeight);dw=img.naturalWidth*k;dh=img.naturalHeight*k;ox=(sw-dw)/2;oy=(sh-dh)/2;
+    Object.assign(img.style,{left:ox+'px',top:oy+'px',width:dw+'px',height:dh+'px'});setRatio(ratio)};
+  img.onload=layout;img.src=src;
+  const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+  box.addEventListener('pointerdown',e=>{e.preventDefault();drag={k:e.target.dataset.k||'move',px:e.clientX,py:e.clientY,r:Object.assign({},rect)};box.setPointerCapture(e.pointerId)});
+  box.addEventListener('pointermove',e=>{if(!drag)return;const dx=e.clientX-drag.px,dy=e.clientY-drag.py,r=drag.r,K=drag.k;
+    if(K==='move'){rect.x=clamp(r.x+dx,0,dw-r.w);rect.y=clamp(r.y+dy,0,dh-r.h);draw();return}
+    const ax=K.includes('w')?r.x+r.w:r.x,ay=K.includes('n')?r.y+r.h:r.y;
+    const px=clamp((K.includes('w')?r.x:r.x+r.w)+dx,0,dw),py=clamp((K.includes('n')?r.y:r.y+r.h)+dy,0,dh);
+    let w=Math.max(40,Math.abs(px-ax)),h=Math.max(40,Math.abs(py-ay));
+    if(ratio){if(w/h>ratio)w=h*ratio;else h=w/ratio}
+    const W=K.includes('w')?ax:dw-ax,H=K.includes('n')?ay:dh-ay;if(w>W){w=W;if(ratio)h=w/ratio}if(h>H){h=H;if(ratio)w=h*ratio}
+    rect={x:K.includes('w')?ax-w:ax,y:K.includes('n')?ay-h:ay,w,h};draw()});
+  const end=()=>{drag=null};box.addEventListener('pointerup',end);box.addEventListener('pointercancel',end);
+  const out=(sx,sy,sw,sh)=>{const s=Math.min(1,1280/Math.max(sw,sh)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(sw*s));c.height=Math.max(1,Math.round(sh*s));c.getContext('2d').drawImage(img,sx,sy,sw,sh,0,0,c.width,c.height);return c.toDataURL('image/jpeg',.8)};
+  const finish=v=>{ro.disconnect();ov.remove();done(v)};
+  const ro=new ResizeObserver(()=>{if(img.naturalWidth)layout()});ro.observe(stage);
+  ov.addEventListener('click',e=>{const t=e.target.closest('[data-c],[data-r]');if(!t)return;e.stopPropagation();
+    if(t.dataset.r!==undefined){ov.querySelectorAll('[data-r]').forEach(b=>b.classList.toggle('on',b===t));setRatio(R[+t.dataset.r][1]);return}
+    const c=t.dataset.c;
+    if(c==='cancel')finish(null);
+    else if(c==='full')finish(out(0,0,img.naturalWidth,img.naturalHeight));
+    else if(c==='ok')finish(out(rect.x/k,rect.y/k,rect.w/k,rect.h/k));
+    else if(c==='rot'){const cv=document.createElement('canvas');cv.width=img.naturalHeight;cv.height=img.naturalWidth;const g=cv.getContext('2d');g.translate(cv.width,0);g.rotate(Math.PI/2);g.drawImage(img,0,0);img.src=cv.toDataURL('image/jpeg',.9)}
+  });
+})}
+$('f-file').addEventListener('change',async ev=>{const fs=[...ev.target.files];ev.target.value='';if(!fs.length)return;
+  for(const f of fs){const src=await loadScaled(f,2400);if(!src){toast('เปิดรูปนี้ไม่ได้');continue}const d=await cropImage(src);if(d){cur.p.push(d);renderPhotos();saveDraftSoon()}}});
 function setMood(m){cur.m=m;document.querySelectorAll('.mood').forEach(b=>b.classList.toggle('on',+b.dataset.m===m))}
 function clearChips(){document.querySelectorAll('#when .chip').forEach(c=>c.classList.remove('on'))}
 function setBack(n){const d=new Date();d.setDate(d.getDate()-n);$('f-date').value=ymd(d);if(n===0)$('f-time').value=hm(new Date());
@@ -285,6 +323,7 @@ document.addEventListener('click',ev=>{
   if(T.closest('#fab')){curScr==='new'?save():openForm(null);return}
   const g=T.closest('[data-go]');if(g){show(g.dataset.go);return}
   const pi=T.closest('[data-ph]');if(pi){const lb=document.createElement('div');lb.className='lb';lb.innerHTML=`<img src="${esc(pi.src)}" alt="">`;lb.onclick=()=>lb.remove();$('app').appendChild(lb);return}
+  const cp=T.closest('[data-crop]');if(cp){const i=+cp.dataset.crop;cropImage(cur.p[i]).then(d=>{if(d){cur.p[i]=d;renderPhotos();saveDraftSoon()}});return}
   const rp=T.closest('[data-rmph]');if(rp){cur.p.splice(+rp.dataset.rmph,1);renderPhotos();saveDraftSoon();return}
   if(T.closest('#addph')){$('f-file').click();return}
   if(T.closest('#del')){del();return}
