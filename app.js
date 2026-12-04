@@ -1,8 +1,8 @@
 /* สมุดใจ — mood journal PWA. All data stays on this device (IndexedDB). */
 'use strict';
 {
-const VER='1.0.2';
-const NEWS={'1.0.2':'ครอปรูปได้ตอนเพิ่มรูป และแตะรูปในหน้าจดเพื่อครอปใหม่','1.0.1':'หลังอัปเดตจะขึ้นบอกว่าเป็นเวอร์ชันล่าสุดแล้ว และมีปุ่มตรวจหาเวอร์ชันใหม่ในเมนู อื่นๆ','1.0.0':'เวอร์ชันแรก: จดความรู้สึก แนบรูป สรุปสัปดาห์/เดือน/ปี และสำรองไฟล์'};
+const VER='1.0.3';
+const NEWS={'1.0.3':'เตือนสำรองไฟล์ทุกวันตอน 18:00 และปุ่มสำรองเฉพาะเรื่องใหม่ ไม่สำรองซ้ำ','1.0.2':'ครอปรูปได้ตอนเพิ่มรูป และแตะรูปในหน้าจดเพื่อครอปใหม่','1.0.1':'หลังอัปเดตจะขึ้นบอกว่าเป็นเวอร์ชันล่าสุดแล้ว และมีปุ่มตรวจหาเวอร์ชันใหม่ในเมนู อื่นๆ','1.0.0':'เวอร์ชันแรก: จดความรู้สึก แนบรูป สรุปสัปดาห์/เดือน/ปี และสำรองไฟล์'};
 
 const ML=['เศร้ามาก','เศร้า','เฉยๆ','ดี','สุขมาก'];
 const col=m=>`var(--m${m})`;
@@ -250,11 +250,15 @@ document.querySelectorAll('[data-copy]').forEach(b=>b.onclick=async()=>{
 });
 
 /* ---------- backup / import ---------- */
+let bkMap={};
+const pending=()=>E.filter(e=>bkMap[e.id]===undefined||(e.u||0)>bkMap[e.id]);
+function markBacked(list){for(const e of list)bkMap[e.id]=e.u||0;DB.setMeta('bkmap',bkMap).catch(()=>{});lsSet('lastBackup',new Date().toISOString());bkInfo();remindCheck()}
 function bkInfo(){
+  const pn=pending().length,nb=$('bkNew');nb.disabled=!pn;nb.textContent=pn?`สำรองเรื่องใหม่ (${pn} เรื่อง)`:'สำรองครบแล้ว ไม่มีเรื่องใหม่';nb.style.opacity=pn?1:.5;
   const n=E.reduce((s,e)=>s+(e.p?e.p.length:0),0),last=lsGet('lastBackup');
   const days=last?Math.floor((Date.now()-new Date(last))/864e5):null;
   $('bkInfo').textContent=`${E.length} บันทึก · รูป ${n} รูป · สำรองล่าสุด: ${last?thd(new Date(last))+(days>0?` (${days} วันก่อน)`:' (วันนี้)'):'ยังไม่เคยสำรอง'}`;
-  $('bkCard').classList.toggle('warn',E.length>0&&(days===null||days>=14));
+  $('bkCard').classList.toggle('warn',pn>0);
   $('verLbl').textContent=`สมุดใจ เวอร์ชัน ${VER}`;
 }
 async function saveFile(blob,name,type){
@@ -266,18 +270,20 @@ async function saveFile(blob,name,type){
   setTimeout(()=>URL.revokeObjectURL(a.href),60000);return true;
 }
 const stamp=()=>{const d=new Date();return`${ymd(d)}-${pad(d.getHours())}${pad(d.getMinutes())}`};
-async function exportZip(){
+async function exportZip(onlyNew){
   if(typeof JSZip==='undefined'){toast('สำรองแบบ .zip ไม่ได้ ลองแบบ .json แทน');return}
+  const list=onlyNew?pending():E.slice();
+  if(!list.length){toast('สำรองครบแล้ว ไม่มีเรื่องใหม่');return}
   toast('กำลังเตรียมไฟล์…');
   const zip=new JSZip();
-  const out=E.map(e=>{const c=Object.assign({},e);c.p=(e.p||[]).map((d,i)=>{const name=`photos/${e.id}-${i+1}.jpg`;zip.file(name,d.slice(d.indexOf(',')+1),{base64:true});return name});return c});
-  zip.file('data.json',JSON.stringify({app:'samudjai',version:VER,exported:new Date().toISOString(),entries:out}));
+  const out=list.map(e=>{const c=Object.assign({},e);c.p=(e.p||[]).map((d,i)=>{const name=`photos/${e.id}-${i+1}.jpg`;zip.file(name,d.slice(d.indexOf(',')+1),{base64:true});return name});return c});
+  zip.file('data.json',JSON.stringify({app:'samudjai',version:VER,exported:new Date().toISOString(),kind:onlyNew?'new':'all',entries:out}));
   const blob=await zip.generateAsync({type:'blob',compression:'STORE'});
-  if(await saveFile(blob,`samudjai-backup-${stamp()}.zip`,'application/zip')){lsSet('lastBackup',new Date().toISOString());bkInfo()}
+  if(await saveFile(blob,`samudjai-${onlyNew?'new':'all'}-${stamp()}.zip`,'application/zip')){markBacked(list);toast(`สำรองแล้ว ${list.length} เรื่อง`)}
 }
 async function exportJson(){
   const blob=new Blob([JSON.stringify({app:'samudjai',version:VER,exported:new Date().toISOString(),entries:E})],{type:'application/json'});
-  if(await saveFile(blob,`samudjai-backup-${stamp()}.json`,'application/json')){lsSet('lastBackup',new Date().toISOString());bkInfo()}
+  if(await saveFile(blob,`samudjai-all-${stamp()}.json`,'application/json')){markBacked(E.slice());toast(`สำรองแล้ว ${E.length} เรื่อง`)}
 }
 const validEntry=e=>e&&typeof e.id==='string'&&typeof e.d==='string'&&/^\d{4}-\d{2}-\d{2}/.test(e.d)&&Number.isInteger(e.m)&&e.m>=-2&&e.m<=2;
 async function importFile(file){
@@ -298,10 +304,11 @@ async function importFile(file){
     if(!old){map.set(x.id,x);put.push(x);added++}
     else if((x.u||0)>(old.u||0)){map.set(x.id,x);put.push(x);updated++}}
   try{await DB.putMany(put)}catch(_){toast('นำเข้าไม่สำเร็จ พื้นที่ในเครื่องอาจเต็ม');return}
-  E=[...map.values()];renderAll();bkInfo();
+  E=[...map.values()];for(const x of put)bkMap[x.id]=x.u||0;DB.setMeta('bkmap',bkMap).catch(()=>{});renderAll();bkInfo();
   toast(added||updated?`นำเข้าแล้ว เพิ่มใหม่ ${added} เรื่อง${updated?` อัปเดต ${updated} เรื่อง`:''}`:'ทุกเรื่องในไฟล์มีอยู่แล้ว ไม่มีอะไรซ้ำ');
 }
-$('bkZip').onclick=()=>exportZip().catch(()=>toast('สำรองไม่สำเร็จ ลองอีกครั้ง'));
+$('bkNew').onclick=()=>exportZip(true).catch(()=>toast('สำรองไม่สำเร็จ ลองอีกครั้ง'));
+$('bkZip').onclick=()=>exportZip(false).catch(()=>toast('สำรองไม่สำเร็จ ลองอีกครั้ง'));
 $('bkJson').onclick=()=>exportJson().catch(()=>toast('สำรองไม่สำเร็จ ลองอีกครั้ง'));
 $('imBtn').onclick=()=>$('imFile').click();
 $('imFile').addEventListener('change',ev=>{const f=ev.target.files[0];ev.target.value='';if(f)importFile(f)});
@@ -379,10 +386,24 @@ if('serviceWorker' in navigator&&location.protocol!=='file:'){
   }).catch(()=>{});
 }
 
+/* ---------- daily backup reminder at 18:00 (shown inside the app) ---------- */
+const REMIND_H=18;let remindTimer;
+function remindCheck(){
+  clearTimeout(remindTimer);
+  const now=new Date(),at=new Date(now.getFullYear(),now.getMonth(),now.getDate(),REMIND_H,0,0);
+  if(now<at){remindTimer=setTimeout(remindCheck,at-now+1000);return}
+  const next=new Date(at);next.setDate(next.getDate()+1);remindTimer=setTimeout(remindCheck,next-now+1000);
+  const pn=pending().length;
+  if(!pn||lsGet('remindOff')===ymd(now)||!$('banner').hidden)return;
+  banner(`ได้เวลาสำรองไฟล์ของวันนี้<small>มีเรื่องใหม่ ${pn} เรื่องที่ยังไม่ได้สำรอง</small>`,'สำรองเลย',()=>{$('banner').hidden=true;lsSet('remindOff',ymd(new Date()));exportZip(true).catch(()=>toast('สำรองไม่สำเร็จ ลองอีกครั้ง'))});
+  $('bnX').addEventListener('click',()=>lsSet('remindOff',ymd(new Date())));
+}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)remindCheck()});
+
 /* ---------- start ---------- */
 (async()=>{
-  try{await DB.open();E=(await DB.all())||[];draft=(await DB.getMeta('draft'))||null}
+  try{await DB.open();E=(await DB.all())||[];draft=(await DB.getMeta('draft'))||null;bkMap=(await DB.getMeta('bkmap'))||{}}
   catch(_){toast('เปิดที่เก็บข้อมูลไม่ได้ ถ้าใช้โหมดส่วนตัวอยู่ ให้ปิดก่อน')}
-  renderAll();
+  renderAll();setTimeout(remindCheck,1500);
 })();
 }
