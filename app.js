@@ -1,8 +1,8 @@
 /* สมุดใจ — mood journal PWA. All data stays on this device (IndexedDB). */
 'use strict';
 {
-const VER='1.0.4';
-const NEWS={'1.0.4':'ไฟล์สำรองเล็กลงมาก ย่อรูปตอนสำรอง เลือกขนาดรูปได้ เล็ก กลาง เต็ม','1.0.3':'เตือนสำรองไฟล์ทุกวันตอน 18:00 และปุ่มสำรองเฉพาะเรื่องใหม่ ไม่สำรองซ้ำ','1.0.2':'ครอปรูปได้ตอนเพิ่มรูป และแตะรูปในหน้าจดเพื่อครอปใหม่','1.0.1':'หลังอัปเดตจะขึ้นบอกว่าเป็นเวอร์ชันล่าสุดแล้ว และมีปุ่มตรวจหาเวอร์ชันใหม่ในเมนู อื่นๆ','1.0.0':'เวอร์ชันแรก: จดความรู้สึก แนบรูป สรุปสัปดาห์/เดือน/ปี และสำรองไฟล์'};
+const VER='1.0.5';
+const NEWS={'1.0.5':'เตือนสำรองไฟล์สัปดาห์ละครั้ง ทุกวันศุกร์ 18:00','1.0.4':'ไฟล์สำรองเล็กลงมาก ย่อรูปตอนสำรอง เลือกขนาดรูปได้ เล็ก กลาง เต็ม','1.0.3':'เตือนสำรองไฟล์ทุกวันตอน 18:00 และปุ่มสำรองเฉพาะเรื่องใหม่ ไม่สำรองซ้ำ','1.0.2':'ครอปรูปได้ตอนเพิ่มรูป และแตะรูปในหน้าจดเพื่อครอปใหม่','1.0.1':'หลังอัปเดตจะขึ้นบอกว่าเป็นเวอร์ชันล่าสุดแล้ว และมีปุ่มตรวจหาเวอร์ชันใหม่ในเมนู อื่นๆ','1.0.0':'เวอร์ชันแรก: จดความรู้สึก แนบรูป สรุปสัปดาห์/เดือน/ปี และสำรองไฟล์'};
 
 const ML=['เศร้ามาก','เศร้า','เฉยๆ','ดี','สุขมาก'];
 const col=m=>`var(--m${m})`;
@@ -398,17 +398,17 @@ if('serviceWorker' in navigator&&location.protocol!=='file:'){
   }).catch(()=>{});
 }
 
-/* ---------- daily backup reminder at 18:00 (shown inside the app) ---------- */
-const REMIND_H=18;let remindTimer;
+/* ---------- weekly backup reminder: Friday 18:00 (shown inside the app) ---------- */
+const REMIND_DAY=5,REMIND_H=18;let remindTimer;
+function lastDue(now){const d=new Date(now.getFullYear(),now.getMonth(),now.getDate(),REMIND_H,0,0);d.setDate(d.getDate()-((d.getDay()-REMIND_DAY+7)%7));if(d>now)d.setDate(d.getDate()-7);return d}
 function remindCheck(){
   clearTimeout(remindTimer);
-  const now=new Date(),at=new Date(now.getFullYear(),now.getMonth(),now.getDate(),REMIND_H,0,0);
-  if(now<at){remindTimer=setTimeout(remindCheck,at-now+1000);return}
-  const next=new Date(at);next.setDate(next.getDate()+1);remindTimer=setTimeout(remindCheck,next-now+1000);
-  const pn=pending().length;
-  if(!pn||lsGet('remindOff')===ymd(now)||!$('banner').hidden)return;
-  banner(`ได้เวลาสำรองไฟล์ของวันนี้<small>มีเรื่องใหม่ ${pn} เรื่องที่ยังไม่ได้สำรอง</small>`,'สำรองเลย',()=>{$('banner').hidden=true;lsSet('remindOff',ymd(new Date()));exportZip(true).catch(()=>toast('สำรองไม่สำเร็จ ลองอีกครั้ง'))});
-  $('bnX').addEventListener('click',()=>lsSet('remindOff',ymd(new Date())));
+  const now=new Date(),due=lastDue(now),next=new Date(due);next.setDate(next.getDate()+7);
+  remindTimer=setTimeout(remindCheck,Math.min(next-now+1000,2**31-1));
+  const key=ymd(due),pl=pending(),pn=pl.length;
+  if(!pl.some(e=>(e.u||0)<=due.getTime())||lsGet('remindOff')===key||!$('banner').hidden)return;
+  banner(`ได้เวลาสำรองไฟล์ประจำสัปดาห์<small>มีเรื่องใหม่ ${pn} เรื่องที่ยังไม่ได้สำรอง</small>`,'สำรองเลย',()=>{$('banner').hidden=true;lsSet('remindOff',key);exportZip(true).catch(()=>toast('สำรองไม่สำเร็จ ลองอีกครั้ง'))});
+  $('bnX').addEventListener('click',()=>lsSet('remindOff',key));
 }
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)remindCheck()});
 
