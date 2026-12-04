@@ -1,0 +1,4 @@
+# never commit personal backups or exports
+*.zip
+samudjai-backup*
+.DS_Store

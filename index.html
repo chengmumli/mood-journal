@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>สมุดใจ</title>
+<meta name="theme-color" content="#fffdfa" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#26202c" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="สมุดใจ">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Mitr:wght@400;500&family=Sarabun:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css?v=1.0.0">
+</head>
+<body>
+<div class="app" id="app">
+
+  <section class="scr" id="s-list">
+    <div class="top"><div><h1>สมุดใจ</h1><div class="sub" id="todayLbl"></div></div><div class="seg"><button data-mode="m" class="on">เดือน</button><button data-mode="y">ปี</button></div></div>
+    <div class="per"><button data-h="-1" aria-label="ก่อนหน้า">‹</button><b id="hLbl"></b><button data-h="1" aria-label="ถัดไป">›</button></div>
+    <div class="hcal" id="hcal"></div>
+    <div class="ycal" id="ycal" hidden></div>
+    <div class="tally" id="hTally"></div><div class="sub" id="hCount"></div>
+    <div id="list"></div>
+  </section>
+
+  <section class="scr" id="s-new" hidden>
+    <div class="top"><button class="ghost" data-go="list">‹ กลับ</button><h1 style="font-size:22px" id="formTitle">บันทึกใหม่</h1><span style="width:48px"></span></div>
+    <label class="l">รู้สึกยังไง</label>
+    <div class="moods" id="moods"></div>
+    <label class="l" for="f-title">หัวข้อ</label>
+    <input id="f-title" placeholder="เกิดอะไรขึ้น สั้นๆ" autocomplete="off">
+    <label class="l" for="f-story">เรื่องราว</label>
+    <textarea id="f-story" placeholder="เล่าสิ่งที่เจอ ณ ตอนนี้…"></textarea>
+    <label class="l">รูปภาพ</label>
+    <div class="photos" id="fPhotos"></div>
+    <input type="file" id="f-file" accept="image/*" multiple hidden>
+    <label class="l">วันและเวลา</label>
+    <div class="when" id="when"></div>
+    <div class="dt"><input type="date" id="f-date"><input type="time" id="f-time"></div>
+    <button class="del" id="del" hidden>ลบบันทึกนี้</button>
+  </section>
+
+  <section class="scr" id="s-week" hidden>
+    <div class="top"><h1>สรุปสัปดาห์</h1></div>
+    <div class="per"><button data-w="-1" aria-label="สัปดาห์ก่อน">‹</button><b id="wLbl"></b><button data-w="1" aria-label="สัปดาห์ถัดไป">›</button></div>
+    <div class="card"><h2 id="wHead"></h2><div class="sub">แต่ละจุดคือหนึ่งบันทึก เส้นคือค่าเฉลี่ยของวัน</div><div class="fig" id="wfig"></div></div>
+    <div class="card"><h2>สัดส่วนความรู้สึก</h2><div class="tally" id="wTally"></div><div class="sub" id="wCount"></div></div>
+    <div class="card"><h2>เรื่องสำคัญของสัปดาห์</h2><ul class="key" id="wKey"></ul></div>
+    <button class="copy" data-copy="week">คัดลอกสัปดาห์นี้ ไปให้ AI สรุป</button>
+    <pre class="out" id="out-week" hidden></pre>
+  </section>
+
+  <section class="scr" id="s-month" hidden>
+    <div class="top"><h1 id="sumTitle">สรุปเดือน</h1><div class="seg"><button data-sum="m" class="on">เดือน</button><button data-sum="y">ปี</button></div></div>
+    <div class="per"><button data-mo="-1" aria-label="ก่อนหน้า">‹</button><b id="mLbl"></b><button data-mo="1" aria-label="ถัดไป">›</button></div>
+    <div class="card" id="ycard" hidden><h2>ความรู้สึกเฉลี่ยรายเดือน</h2><div class="sub" id="yBest"></div><div class="ybars" id="ybars"></div></div>
+    <div class="card" id="mcard"><div class="cal" id="cal"></div>
+      <div class="legend"><span>เศร้ามาก</span><div id="lg"></div><span>สุขมาก</span></div></div>
+    <div class="card"><h2 id="mHead"></h2><div class="tally" id="mTally"></div><div class="sub" id="mCount"></div></div>
+    <div class="card"><h2 id="mKeyH">เรื่องสำคัญของเดือน</h2><ul class="key" id="mKey"></ul></div>
+    <button class="copy" data-copy="month" id="mCopy">คัดลอกเดือนนี้ ไปให้ AI สรุป</button>
+    <pre class="out" id="out-month" hidden></pre>
+  </section>
+
+  <section class="scr" id="s-more" hidden>
+    <div class="top"><h1>อื่นๆ</h1></div>
+    <div class="card" id="bkCard">
+      <h2>สำรองข้อมูล</h2>
+      <p class="sub" id="bkInfo"></p>
+      <button class="btn" id="bkZip">สำรองเป็นไฟล์ .zip</button>
+      <button class="btn light" id="bkJson">สำรองเป็นไฟล์ .json</button>
+      <p class="sub">.zip เก็บรูปแยกเป็นไฟล์ เปิดดูรูปได้ง่าย ส่วน .json รวมทุกอย่างไว้ในไฟล์เดียว ใช้นำเข้าได้ทั้งสองแบบ เก็บไฟล์ไว้ใน iCloud Drive หรือส่งเข้า LINE ตัวเองก็ได้</p>
+    </div>
+    <div class="card">
+      <h2>นำเข้าไฟล์สำรอง</h2>
+      <p class="sub">เลือกไฟล์ .zip หรือ .json ที่เคยสำรองไว้ บันทึกที่มีอยู่แล้วจะไม่ซ้ำ</p>
+      <button class="btn light" id="imBtn">เลือกไฟล์สำรอง</button>
+      <input type="file" id="imFile" accept=".zip,.json,application/zip,application/json" hidden>
+    </div>
+    <div class="card">
+      <h2>สำคัญ</h2>
+      <p>ข้อมูลทั้งหมดเก็บอยู่ในมือถือเครื่องนี้เท่านั้น ถ้าลบไอคอนแอปออกจากหน้าจอโฮม ข้อมูลจะหาย สำรองก่อนลบทุกครั้ง</p>
+      <p class="sub">ติดตั้งบน iPhone: เปิดใน Safari แล้วกดปุ่มแชร์ › เพิ่มไปยังหน้าจอโฮม</p>
+    </div>
+    <p class="sub" style="text-align:center" id="verLbl"></p>
+  </section>
+
+  <nav class="nav">
+    <button data-go="list" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/><circle cx="9" cy="15" r="1"/><circle cx="15" cy="15" r="1"/></svg>ปฏิทิน</button>
+    <button data-go="week"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 18l5-6 4 3 7-9"/></svg>สัปดาห์</button>
+    <button class="fab" id="fab" aria-label="บันทึกใหม่">+</button>
+    <button data-go="month"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 20V11M10 20V6M15 20v-7M20 20V9"/></svg>สรุป</button>
+    <button data-go="more"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg>อื่นๆ</button>
+  </nav>
+  <div class="toast" id="toast"></div>
+  <div class="banner" id="banner" hidden></div>
+</div>
+<script src="jszip.min.js"></script>
+<script src="app.js?v=1.0.0"></script>
+</body>
+</html>
