@@ -1,8 +1,8 @@
 /* สมุดใจ — mood journal PWA. All data stays on this device (IndexedDB). */
 'use strict';
 {
-const VER='1.0.3';
-const NEWS={'1.0.3':'เตือนสำรองไฟล์ทุกวันตอน 18:00 และปุ่มสำรองเฉพาะเรื่องใหม่ ไม่สำรองซ้ำ','1.0.2':'ครอปรูปได้ตอนเพิ่มรูป และแตะรูปในหน้าจดเพื่อครอปใหม่','1.0.1':'หลังอัปเดตจะขึ้นบอกว่าเป็นเวอร์ชันล่าสุดแล้ว และมีปุ่มตรวจหาเวอร์ชันใหม่ในเมนู อื่นๆ','1.0.0':'เวอร์ชันแรก: จดความรู้สึก แนบรูป สรุปสัปดาห์/เดือน/ปี และสำรองไฟล์'};
+const VER='1.0.4';
+const NEWS={'1.0.4':'ไฟล์สำรองเล็กลงมาก ย่อรูปตอนสำรอง เลือกขนาดรูปได้ เล็ก กลาง เต็ม','1.0.3':'เตือนสำรองไฟล์ทุกวันตอน 18:00 และปุ่มสำรองเฉพาะเรื่องใหม่ ไม่สำรองซ้ำ','1.0.2':'ครอปรูปได้ตอนเพิ่มรูป และแตะรูปในหน้าจดเพื่อครอปใหม่','1.0.1':'หลังอัปเดตจะขึ้นบอกว่าเป็นเวอร์ชันล่าสุดแล้ว และมีปุ่มตรวจหาเวอร์ชันใหม่ในเมนู อื่นๆ','1.0.0':'เวอร์ชันแรก: จดความรู้สึก แนบรูป สรุปสัปดาห์/เดือน/ปี และสำรองไฟล์'};
 
 const ML=['เศร้ามาก','เศร้า','เฉยๆ','ดี','สุขมาก'];
 const col=m=>`var(--m${m})`;
@@ -270,20 +270,32 @@ async function saveFile(blob,name,type){
   setTimeout(()=>URL.revokeObjectURL(a.href),60000);return true;
 }
 const stamp=()=>{const d=new Date();return`${ymd(d)}-${pad(d.getHours())}${pad(d.getMinutes())}`};
+/* photo size inside backup files: re-encode smaller so files stay light */
+const SZ={s:{max:800,q:.6,lbl:'เล็ก: ด้านยาว 800 จุด ไฟล์เล็กที่สุด ดูในมือถือยังชัด'},m:{max:1080,q:.7,lbl:'กลาง: ด้านยาว 1,080 จุด'},f:{max:0,q:0,lbl:'เต็ม: เท่ารูปในแอป ไฟล์ใหญ่ที่สุด'}};
+let bkSz=SZ[lsGet('bkSize')]?lsGet('bkSize'):'s';
+function renderSz(){document.querySelectorAll('[data-sz]').forEach(b=>b.classList.toggle('on',b.dataset.sz===bkSz));$('bkSzInfo').textContent=SZ[bkSz].lbl}
+$('bkSize').addEventListener('click',e=>{const b=e.target.closest('[data-sz]');if(!b)return;e.stopPropagation();bkSz=b.dataset.sz;lsSet('bkSize',bkSz);renderSz()});
+renderSz();
+function smallPhoto(d){const o=SZ[bkSz];if(!o.max)return Promise.resolve(d);return new Promise(res=>{const im=new Image();
+  im.onload=()=>{const k=Math.min(1,o.max/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);const n=c.toDataURL('image/jpeg',o.q);res(n.length<d.length?n:d)};
+  im.onerror=()=>res(d);im.src=d})}
+async function smallList(list){const out=[];for(const e of list){const c=Object.assign({},e);c.p=[];for(const d of e.p||[])c.p.push(await smallPhoto(d));out.push(c)}return out}
+const kb=b=>b>=1048576?(b/1048576).toFixed(1)+' MB':Math.max(1,Math.round(b/1024))+' KB';
 async function exportZip(onlyNew){
   if(typeof JSZip==='undefined'){toast('สำรองแบบ .zip ไม่ได้ ลองแบบ .json แทน');return}
   const list=onlyNew?pending():E.slice();
   if(!list.length){toast('สำรองครบแล้ว ไม่มีเรื่องใหม่');return}
   toast('กำลังเตรียมไฟล์…');
-  const zip=new JSZip();
-  const out=list.map(e=>{const c=Object.assign({},e);c.p=(e.p||[]).map((d,i)=>{const name=`photos/${e.id}-${i+1}.jpg`;zip.file(name,d.slice(d.indexOf(',')+1),{base64:true});return name});return c});
+  const zip=new JSZip(),small=await smallList(list);
+  const out=small.map(e=>{const c=Object.assign({},e);c.p=(e.p||[]).map((d,i)=>{const name=`photos/${e.id}-${i+1}.jpg`;zip.file(name,d.slice(d.indexOf(',')+1),{base64:true});return name});return c});
   zip.file('data.json',JSON.stringify({app:'samudjai',version:VER,exported:new Date().toISOString(),kind:onlyNew?'new':'all',entries:out}));
   const blob=await zip.generateAsync({type:'blob',compression:'STORE'});
-  if(await saveFile(blob,`samudjai-${onlyNew?'new':'all'}-${stamp()}.zip`,'application/zip')){markBacked(list);toast(`สำรองแล้ว ${list.length} เรื่อง`)}
+  if(await saveFile(blob,`samudjai-${onlyNew?'new':'all'}-${stamp()}.zip`,'application/zip')){markBacked(list);toast(`สำรองแล้ว ${list.length} เรื่อง · ไฟล์ ${kb(blob.size)}`)}
 }
 async function exportJson(){
-  const blob=new Blob([JSON.stringify({app:'samudjai',version:VER,exported:new Date().toISOString(),entries:E})],{type:'application/json'});
-  if(await saveFile(blob,`samudjai-all-${stamp()}.json`,'application/json')){markBacked(E.slice());toast(`สำรองแล้ว ${E.length} เรื่อง`)}
+  toast('กำลังเตรียมไฟล์…');
+  const blob=new Blob([JSON.stringify({app:'samudjai',version:VER,exported:new Date().toISOString(),entries:await smallList(E)})],{type:'application/json'});
+  if(await saveFile(blob,`samudjai-all-${stamp()}.json`,'application/json')){markBacked(E.slice());toast(`สำรองแล้ว ${E.length} เรื่อง · ไฟล์ ${kb(blob.size)}`)}
 }
 const validEntry=e=>e&&typeof e.id==='string'&&typeof e.d==='string'&&/^\d{4}-\d{2}-\d{2}/.test(e.d)&&Number.isInteger(e.m)&&e.m>=-2&&e.m<=2;
 async function importFile(file){

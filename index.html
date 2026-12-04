@@ -16,7 +16,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Mitr:wght@400;500&family=Sarabun:wght@400;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=1.0.3">
+<link rel="stylesheet" href="style.css?v=1.0.4">
 </head>
 <body>
 <div class="app" id="app">
@@ -74,6 +74,8 @@
     <div class="card" id="bkCard">
       <h2>สำรองข้อมูล</h2>
       <p class="sub" id="bkInfo"></p>
+      <div class="bksz"><span>ขนาดรูปในไฟล์สำรอง</span><div class="seg" id="bkSize"><button data-sz="s">เล็ก</button><button data-sz="m">กลาง</button><button data-sz="f">เต็ม</button></div></div>
+      <p class="sub" id="bkSzInfo"></p>
       <button class="btn" id="bkNew">สำรองเรื่องใหม่</button>
       <button class="btn light" id="bkZip">สำรองทั้งหมด (.zip)</button>
       <button class="btn light" id="bkJson">สำรองทั้งหมด (.json)</button>
@@ -105,6 +107,6 @@
   <div class="banner" id="banner" hidden></div>
 </div>
 <script src="jszip.min.js"></script>
-<script src="app.js?v=1.0.3"></script>
+<script src="app.js?v=1.0.4"></script>
 </body>
 </html>
