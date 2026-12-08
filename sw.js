@@ -1,5 +1,5 @@
 /* สมุดใจ service worker: works offline, never serves an old version after an update */
-const VERSION='1.4.0';
+const VERSION='1.5.0';
 const CACHE='samudjai-'+VERSION;
 const ASSETS=['./','index.html','style.css','app.js','food-data.js','jszip.min.js','manifest.webmanifest','icons/icon-192.png','icons/icon-512.png','icons/apple-touch-icon.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(ASSETS.map(u=>new Request(u,{cache:'reload'})))))});
