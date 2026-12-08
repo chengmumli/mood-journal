@@ -1,8 +1,8 @@
 /* สมุดใจ — mood journal PWA. All data stays on this device (IndexedDB). */
 'use strict';
 {
-const VER='1.1.1';
-const NEWS={'1.1.1':'แก้ข้อความในหน้าเป้าหมายอาหาร ให้แชร์แอปให้คนอื่นใช้ได้','1.1.0':'เมนูอาหารใหม่: จดมื้ออาหาร นับแคลและโปรตีนจากตารางอาหารไทยในแอป จดน้ำและน้ำหนัก ตั้งเป้าตามคู่มือ บอกความรู้สึกหลังกิน และสรุปการกินในหน้าสรุป','1.0.5':'เตือนสำรองไฟล์สัปดาห์ละครั้ง ทุกวันศุกร์ 18:00','1.0.4':'ไฟล์สำรองเล็กลงมาก ย่อรูปตอนสำรอง เลือกขนาดรูปได้ เล็ก กลาง เต็ม','1.0.3':'เตือนสำรองไฟล์ทุกวันตอน 18:00 และปุ่มสำรองเฉพาะเรื่องใหม่ ไม่สำรองซ้ำ','1.0.2':'ครอปรูปได้ตอนเพิ่มรูป และแตะรูปในหน้าจดเพื่อครอปใหม่','1.0.1':'หลังอัปเดตจะขึ้นบอกว่าเป็นเวอร์ชันล่าสุดแล้ว และมีปุ่มตรวจหาเวอร์ชันใหม่ในเมนู อื่นๆ','1.0.0':'เวอร์ชันแรก: จดความรู้สึก แนบรูป สรุปสัปดาห์/เดือน/ปี และสำรองไฟล์'};
+const VER='1.2.0';
+const NEWS={'1.2.0':'รายการเป้าหมายที่อยากทำให้สำเร็จ: แบ่งขั้นตอนย่อยแล้วติ๊กไปทีละขั้น ตั้งวันที่อยากทำให้ได้ ผูกบันทึกความรู้สึกกับเป้า และสรุปเป้าหมายในหน้าสรุป (อยู่ในเมนู อื่นๆ)','1.1.1':'แก้ข้อความในหน้าเป้าหมายอาหาร ให้แชร์แอปให้คนอื่นใช้ได้','1.1.0':'เมนูอาหารใหม่: จดมื้ออาหาร นับแคลและโปรตีนจากตารางอาหารไทยในแอป จดน้ำและน้ำหนัก ตั้งเป้าตามคู่มือ บอกความรู้สึกหลังกิน และสรุปการกินในหน้าสรุป','1.0.5':'เตือนสำรองไฟล์สัปดาห์ละครั้ง ทุกวันศุกร์ 18:00','1.0.4':'ไฟล์สำรองเล็กลงมาก ย่อรูปตอนสำรอง เลือกขนาดรูปได้ เล็ก กลาง เต็ม','1.0.3':'เตือนสำรองไฟล์ทุกวันตอน 18:00 และปุ่มสำรองเฉพาะเรื่องใหม่ ไม่สำรองซ้ำ','1.0.2':'ครอปรูปได้ตอนเพิ่มรูป และแตะรูปในหน้าจดเพื่อครอปใหม่','1.0.1':'หลังอัปเดตจะขึ้นบอกว่าเป็นเวอร์ชันล่าสุดแล้ว และมีปุ่มตรวจหาเวอร์ชันใหม่ในเมนู อื่นๆ','1.0.0':'เวอร์ชันแรก: จดความรู้สึก แนบรูป สรุปสัปดาห์/เดือน/ปี และสำรองไฟล์'};
 
 const ML=['เศร้ามาก','เศร้า','เฉยๆ','ดี','สุขมาก'];
 const col=m=>`var(--m${m})`;
@@ -26,9 +26,9 @@ const lsSet=(k,v)=>{try{localStorage.setItem(k,v)}catch(_){}};
 /* ---------- storage (IndexedDB) ---------- */
 const DB={
   db:null,
-  open(){return new Promise((res,rej)=>{const r=indexedDB.open('samudjai',2);r.onupgradeneeded=()=>{const db=r.result,has=n=>db.objectStoreNames.contains(n);
+  open(){return new Promise((res,rej)=>{const r=indexedDB.open('samudjai',3);r.onupgradeneeded=()=>{const db=r.result,has=n=>db.objectStoreNames.contains(n);
     if(!has('entries'))db.createObjectStore('entries',{keyPath:'id'});if(!has('meta'))db.createObjectStore('meta');
-    if(!has('meals'))db.createObjectStore('meals',{keyPath:'id'});if(!has('days'))db.createObjectStore('days',{keyPath:'k'})};r.onsuccess=()=>{this.db=r.result;res()};r.onerror=()=>rej(r.error)})},
+    if(!has('meals'))db.createObjectStore('meals',{keyPath:'id'});if(!has('days'))db.createObjectStore('days',{keyPath:'k'});if(!has('aims'))db.createObjectStore('aims',{keyPath:'id'})};r.onsuccess=()=>{this.db=r.result;res()};r.onerror=()=>rej(r.error)})},
   tx(store,mode,fn){return new Promise((res,rej)=>{const t=this.db.transaction(store,mode),s=t.objectStore(store);const out=fn(s);t.oncomplete=()=>res(out&&out.result);t.onerror=()=>rej(t.error)})},
   all(){return this.tx('entries','readonly',s=>s.getAll())},
   put(e){return this.tx('entries','readwrite',s=>{s.put(e)})},
@@ -84,12 +84,12 @@ function renderList(){
   const diff=Math.round((new Date(TODAY.getFullYear(),TODAY.getMonth(),TODAY.getDate())-sd)/864e5);
   const dn=diff===0?'วันนี้':diff===1?'เมื่อวาน':'วัน'+TDF[sd.getDay()];
   const fm=mealsOn(sel),fk=fm.length?`<div class="flink" data-fday="${sel}"><span>อาหาร ${fm.length} มื้อ</span><b>${fmt(dayTot(sel).k)} kcal ›</b></div>`:'';
-  $('list').innerHTML=`<div class="day"><span><b>${dn}</b> ${thd(sd)}</span><span>${list.length?list.length+' เรื่อง':''}</span></div>`+fk+
+  $('list').innerHTML=aimLink()+`<div class="day"><span><b>${dn}</b> ${thd(sd)}</span><span>${list.length?list.length+' เรื่อง':''}</span></div>`+fk+
     (list.length?list.map(entHTML).join(''):`<div class="empty">${E.length?'ยังไม่มีบันทึกวันนี้':'ยังไม่มีบันทึกเลย'} กด + เพื่อจดได้เลย</div>`);
 }
 
 /* ---------- entry form ---------- */
-let cur={id:null,m:null,p:[]},curScr='list',draft=null,delArmed=false;
+let cur={id:null,m:null,p:[],g:null},curScr='list',draft=null,delArmed=false;
 $('moods').innerHTML=[-2,-1,0,1,2].map(m=>`<button class="mood" data-m="${m}">${face(m)}${ML[m+2]}</button>`).join('');
 $('when').innerHTML=[['ตอนนี้',0],['เมื่อวาน',1],['สัปดาห์ก่อน',7]].map(q=>`<button class="chip" data-back="${q[1]}">${q[0]}</button>`).join('');
 const phArr=()=>curScr==='meal'?mcur.p:cur.p;
@@ -141,19 +141,20 @@ function setMood(m){cur.m=m;document.querySelectorAll('.mood').forEach(b=>b.clas
 function clearChips(){document.querySelectorAll('#when .chip').forEach(c=>c.classList.remove('on'))}
 function setBack(n){const d=new Date();d.setDate(d.getDate()-n);$('f-date').value=ymd(d);if(n===0)$('f-time').value=hm(new Date());
   document.querySelectorAll('#when .chip').forEach(c=>c.classList.toggle('on',+c.dataset.back===n))}
-function formState(){return{id:cur.id,m:cur.m,t:$('f-title').value,s:$('f-story').value,p:cur.p.slice(),dt:$('f-date').value,tm:$('f-time').value}}
+function formState(){return{id:cur.id,m:cur.m,g:cur.g,t:$('f-title').value,s:$('f-story').value,p:cur.p.slice(),dt:$('f-date').value,tm:$('f-time').value}}
 function formEmpty(){return cur.m===null&&!$('f-title').value.trim()&&!$('f-story').value.trim()&&!cur.p.length}
 let dTimer;
 function saveDraftSoon(){clearTimeout(dTimer);dTimer=setTimeout(flushDraft,400)}
 function flushDraft(){clearTimeout(dTimer);
+  if(curScr==='aim'){adraft=aEmpty()&&!acur.id||(acur.id&&JSON.stringify(aState())===aOrig)?null:aState();DB.setMeta('adraft',adraft).catch(()=>{});return}
   if(curScr==='meal'){mdraft=mEmpty()||(mcur.id&&JSON.stringify(mState())===mOrig)?null:mState();DB.setMeta('mdraft',mdraft).catch(()=>{});return}
   if(curScr!=='new')return;if(formEmpty()&&cur.id===null){draft=null}else draft=formState();DB.setMeta('draft',draft).catch(()=>{})}
-function fillForm(st,isEdit){cur.id=st.id;cur.p=(st.p||[]).slice();setMood(st.m);$('f-title').value=st.t||'';$('f-story').value=st.s||'';
+function fillForm(st,isEdit){cur.id=st.id;cur.p=(st.p||[]).slice();cur.g=st.g||null;renderFormAims();setMood(st.m);$('f-title').value=st.t||'';$('f-story').value=st.s||'';
   $('f-date').value=st.dt;$('f-time').value=st.tm;clearChips();$('formTitle').textContent=isEdit?'แก้บันทึก':'บันทึกใหม่';$('del').hidden=!isEdit;armDel(false)}
 function openForm(e){
   const id=e?e.id:null;
   if(draft&&draft.id===id){fillForm(draft,!!id);show('new');renderPhotos();return}
-  if(e){const[a,b]=e.d.split('T');fillForm({id:e.id,m:e.m,t:e.t,s:e.s,p:e.p,dt:a,tm:b},true)}
+  if(e){const[a,b]=e.d.split('T');fillForm({id:e.id,m:e.m,t:e.t,s:e.s,p:e.p,g:e.g,dt:a,tm:b},true)}
   else{fillForm({id:null,m:null,t:'',s:'',p:[],dt:'',tm:''},false);setBack(0)}
   show('new');renderPhotos();
 }
@@ -164,8 +165,8 @@ async function save(){
   if(!$('f-date').value){toast('ใส่วันที่ก่อนนะ');return}
   const t=$('f-title').value.trim()||ML[cur.m+2],d=`${$('f-date').value}T${$('f-time').value||'12:00'}`,now=Date.now();
   let e;
-  if(cur.id){e=E.find(x=>x.id===cur.id);if(!e){e={id:cur.id,c:now};E.push(e)}Object.assign(e,{t,d,m:cur.m,s:$('f-story').value,p:cur.p.slice(),u:now})}
-  else{e={id:newId(),t,d,m:cur.m,s:$('f-story').value,p:cur.p.slice(),c:now,u:now};E.push(e)}
+  if(cur.id){e=E.find(x=>x.id===cur.id);if(!e){e={id:cur.id,c:now};E.push(e)}Object.assign(e,{t,d,m:cur.m,s:$('f-story').value,p:cur.p.slice(),u:now});if(cur.g)e.g=cur.g;else delete e.g}
+  else{e={id:newId(),t,d,m:cur.m,s:$('f-story').value,p:cur.p.slice(),c:now,u:now};if(cur.g)e.g=cur.g;E.push(e)}
   try{await DB.put(e)}catch(err){toast('บันทึกไม่สำเร็จ พื้นที่ในเครื่องอาจเต็ม');return}
   const wasEdit=!!cur.id;
   draft=null;DB.setMeta('draft',null).catch(()=>{});curScr='saved';
@@ -415,6 +416,111 @@ function foodText(a,b,kind){
   return t;
 }
 
+/* ---------- goals I want to achieve (all on this device) ---------- */
+let A=[],aimF='a',acur={id:null,st:[],done:0,due:''},adraft=null,aOrig='',aDelArmed=false;
+const aimById=id=>id&&A.find(x=>x.id===id);
+const activeAims=()=>A.filter(a=>!a.done).sort((x,y)=>(x.due||'9999')<(y.due||'9999')?-1:(x.due||'9999')>(y.due||'9999')?1:(x.c||0)-(y.c||0));
+const doneAims=()=>A.filter(a=>a.done).sort((x,y)=>y.done-x.done);
+const stepsDone=a=>(a.st||[]).filter(s=>s.d).length;
+const aimPct=a=>a.done?100:a.st&&a.st.length?Math.round(stepsDone(a)/a.st.length*100):0;
+const daysTo=k=>Math.round((parse(k)-new Date(TODAY.getFullYear(),TODAY.getMonth(),TODAY.getDate(),12))/864e5);
+function dueTxt(a){if(!a.due)return'';const n=daysTo(a.due),d=parse(a.due);
+  return`ภายใน ${thd(d)}${a.done?'':n>1?` · อีก ${n} วัน`:n===1?' · พรุ่งนี้':n===0?' · วันนี้':` · เลยมา ${-n} วัน`}`}
+const linkedTo=id=>E.filter(e=>e.g===id).sort((x,y)=>x.d<y.d?1:-1);
+function aimHTML(a){
+  const n=(a.st||[]).length,lk=linkedTo(a.id).length,late=!a.done&&a.due&&daysTo(a.due)<0;
+  const info=[a.done?`สำเร็จ ${thd(new Date(a.done))}`:'',dueTxt(a),n?`ขั้นตอน ${stepsDone(a)}/${n}`:'',lk?`${lk} บันทึก`:''].filter(Boolean).join(' · ');
+  return`<div class="aim ${a.done?'is-done':''}" data-aim="${esc(a.id)}"><button class="tick" data-atick="${esc(a.id)}" aria-label="${a.done?'ยังไม่สำเร็จ':'ทำสำเร็จแล้ว'}"></button><div><h3>${esc(a.t)}</h3>${info?`<small class="${late?'late':''}">${esc(info)}</small>`:''}${n&&!a.done?bar(stepsDone(a),n):''}</div></div>`;
+}
+function renderAims(){
+  const act=activeAims(),dn=doneAims(),list=aimF==='a'?act:dn;
+  document.querySelectorAll('[data-af]').forEach(b=>b.classList.toggle('on',b.dataset.af===aimF));
+  $('aSub').textContent=A.length?`กำลังทำ ${act.length} · สำเร็จแล้ว ${dn.length}`:'สิ่งที่อยากทำให้สำเร็จ';
+  $('aims').innerHTML=list.length?list.map(aimHTML).join(''):`<div class="empty">${aimF==='a'?(A.length?'ทำสำเร็จครบทุกเป้าแล้ว เก่งมาก<br>':'ยังไม่มีเป้าหมาย<br>')+'กด + เพื่อเพิ่มเป้าหมาย':'ยังไม่มีเป้าที่ทำสำเร็จ แตะวงกลมหน้าเป้าเมื่อทำได้แล้ว'}</div>`;
+}
+function aimCard(){const act=activeAims();
+  $('aimCard').innerHTML=`<h2>เป้าหมาย</h2><p class="sub">${A.length?`กำลังทำ ${act.length} · สำเร็จแล้ว ${A.length-act.length}`:'จดสิ่งที่อยากทำให้สำเร็จ แบ่งเป็นขั้นตอนเล็กๆ แล้วติ๊กไปทีละขั้น'}</p>${act.slice(0,3).map(a=>`<div class="fl"><span>${esc(a.t)}</span><b>${a.st&&a.st.length?aimPct(a)+'%':''}</b></div>`).join('')}<button class="btn light" data-go="aims">${A.length?'ดูเป้าหมายทั้งหมด':'เพิ่มเป้าหมายแรก'}</button>`}
+function aimLink(){const act=activeAims();if(!act.length)return'';const a=act[0];
+  return`<div class="flink alink" data-go="aims"><span>เป้าหมาย ${act.length} อย่าง · ${esc(a.t)}</span><b>${a.due?(daysTo(a.due)>=0?`อีก ${daysTo(a.due)} วัน`:'เลยกำหนด'):a.st&&a.st.length?aimPct(a)+'%':''} ›</b></div>`}
+async function putAim(a){a.u=Date.now();try{await DB.putIn('aims',[a]);return true}catch(_){toast('บันทึกไม่สำเร็จ พื้นที่ในเครื่องอาจเต็ม');return false}}
+async function tickAim(id){const a=aimById(id);if(!a)return;a.done=a.done?0:Date.now();if(!await putAim(a))return;renderAll();if(curScr==='aims')renderAims();toast(a.done?'ยินดีด้วย ทำสำเร็จแล้ว':'ย้ายกลับไปกำลังทำ')}
+
+/* goal form */
+const DUEQ=[['ไม่กำหนด',''],['1 เดือน','1m'],['3 เดือน','3m'],['6 เดือน','6m'],['สิ้นปี','y']];
+$('aDue').innerHTML=DUEQ.map(q=>`<button class="chip" data-adue="${q[1]}">${q[0]}</button>`).join('');
+function dueFor(q){if(!q)return'';const d=new Date(TODAY.getFullYear(),TODAY.getMonth(),TODAY.getDate());if(q==='y')return`${d.getFullYear()}-12-31`;d.setMonth(d.getMonth()+parseInt(q));return ymd(d)}
+function aState(){return{id:acur.id,t:$('a-title').value,w:$('a-why').value,due:$('a-date').value,st:acur.st.map(s=>Object.assign({},s)),done:acur.done}}
+function aEmpty(){return!$('a-title').value.trim()&&!$('a-why').value.trim()&&!$('a-date').value&&!acur.st.length}
+function renderAimForm(){
+  const dv=$('a-date').value;document.querySelectorAll('[data-adue]').forEach(b=>b.classList.toggle('on',b.dataset.adue===''?!dv:dueFor(b.dataset.adue)===dv));
+  $('aSteps').innerHTML=acur.st.map((s,i)=>`<div class="step ${s.d?'on':''}"><button class="tick" data-astep="${i}" aria-label="ติ๊ก"></button><span>${esc(s.t)}</span><button class="x" data-arm="${i}" aria-label="ลบขั้นตอน">×</button></div>`).join('');
+  const b=$('aDone');b.classList.toggle('on',!!acur.done);b.textContent=acur.done?`ทำสำเร็จแล้ว ${thd(new Date(acur.done))} · แตะเพื่อยกเลิก`:'แตะเมื่อทำเป้านี้สำเร็จแล้ว';
+  const lk=acur.id?linkedTo(acur.id):[];
+  $('aLinked').innerHTML=acur.id?`<div class="day"><span><b>บันทึกที่เกี่ยวข้อง</b></span><span>${lk.length?lk.length+' เรื่อง':''}</span></div>${lk.map(e=>{const d=parse(e.d);return`<div class="sub" style="margin:8px 0 2px">วัน${TDF[d.getDay()]} ${thd(d)}</div>`+entHTML(e)}).join('')}<button class="btn light" id="aNewEnt">+ จดความรู้สึกเรื่องเป้านี้</button>`:'';
+}
+function fillAim(st,isEdit){acur={id:st.id,st:(st.st||[]).map(s=>Object.assign({},s)),done:st.done||0};$('a-title').value=st.t||'';$('a-why').value=st.w||'';$('a-date').value=st.due||'';$('a-step').value='';
+  $('aimTitle').textContent=isEdit?'แก้เป้าหมาย':'เป้าหมายใหม่';$('adel').hidden=!isEdit;armADel(false)}
+function openAim(a){
+  if(a)fillAim(a,true);else fillAim({id:null},false);
+  aOrig=JSON.stringify(aState());
+  if(adraft&&adraft.id===(a?a.id:null))fillAim(adraft,!!a);
+  show('aim');renderAimForm();
+}
+function addStep(){const v=$('a-step').value.trim();if(!v)return false;acur.st.push({t:v,d:0});$('a-step').value='';renderAimForm();saveDraftSoon();return true}
+$('a-step').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();addStep()}});
+['a-title','a-why','a-step'].forEach(id=>$(id).addEventListener('input',saveDraftSoon));
+$('a-date').addEventListener('input',()=>{renderAimForm();saveDraftSoon()});
+async function saveAim(){
+  addStep();
+  const t=$('a-title').value.trim();if(!t){toast('ใส่ชื่อเป้าหมายก่อนนะ');return}
+  const now=Date.now(),data={t,w:$('a-why').value,due:$('a-date').value,st:acur.st.map(s=>({t:s.t,d:s.d||0})),done:acur.done||0};
+  let a=aimById(acur.id);const wasEdit=!!a,wasDone=a&&a.done;
+  if(a)Object.assign(a,data);else{a=Object.assign({id:acur.id||newId(),c:now},data);A.push(a)}
+  if(!await putAim(a))return;
+  adraft=null;DB.setMeta('adraft',null).catch(()=>{});curScr='saved';
+  aimF=a.done?'d':'a';renderAll();show('aims');toast(a.done&&!wasDone?'ยินดีด้วย ทำสำเร็จแล้ว':wasEdit?'แก้แล้ว':'เพิ่มเป้าหมายแล้ว');
+}
+function armADel(on){aDelArmed=on;const b=$('adel');b.classList.toggle('sure',on);b.textContent=on?'แตะอีกครั้งเพื่อยืนยันลบ':'ลบเป้าหมายนี้'}
+async function delAim(){if(!aDelArmed){armADel(true);return}
+  const id=acur.id;A=A.filter(x=>x.id!==id);await DB.delIn('aims',id).catch(()=>{});
+  adraft=null;DB.setMeta('adraft',null).catch(()=>{});curScr='saved';renderAll();show('aims');toast('ลบแล้ว')}
+function aimClick(T){
+  const tk=T.closest('[data-atick]');if(tk){tickAim(tk.dataset.atick);return true}
+  const am=T.closest('[data-aim]');if(am){const a=aimById(am.dataset.aim);if(a)openAim(a);return true}
+  const af=T.closest('[data-af]');if(af){aimF=af.dataset.af;renderAims();return true}
+  const du=T.closest('[data-adue]');if(du){$('a-date').value=dueFor(du.dataset.adue);renderAimForm();saveDraftSoon();return true}
+  const sp=T.closest('[data-astep]');if(sp){const s=acur.st[+sp.dataset.astep];s.d=s.d?0:Date.now();renderAimForm();saveDraftSoon();return true}
+  const rm=T.closest('[data-arm]');if(rm){acur.st.splice(+rm.dataset.arm,1);renderAimForm();saveDraftSoon();return true}
+  if(T.closest('#aStepAdd')){if(!addStep())$('a-step').focus();return true}
+  if(T.closest('#aDone')){acur.done=acur.done?0:Date.now();renderAimForm();saveDraftSoon();return true}
+  if(T.closest('#adel')){delAim();return true}
+  if(T.closest('#aNewEnt')){const g=acur.id;openForm(null);cur.g=g;renderFormAims();saveDraftSoon();return true}
+  const fa=T.closest('[data-fg]');if(fa){cur.g=cur.g===fa.dataset.fg?null:fa.dataset.fg;renderFormAims();saveDraftSoon();return true}
+  return false;
+}
+/* goal chips inside the feelings form */
+function renderFormAims(){const list=activeAims(),x=aimById(cur.g);if(x&&x.done)list.push(x);
+  $('fAimWrap').hidden=!list.length;$('fAims').innerHTML=list.map(a=>`<button class="chip ${cur.g===a.id?'on':''}" data-fg="${esc(a.id)}">${esc(a.t)}</button>`).join('')}
+
+/* goals in summaries */
+function aimsIn(a,b){const t0=+a,t1=+b;
+  return{done:A.filter(x=>x.done>=t0&&x.done<t1),steps:A.flatMap(x=>(x.st||[]).filter(s=>s.d>=t0&&s.d<t1).map(s=>({a:x,s}))),
+    lk:E.filter(e=>e.g&&aimById(e.g)&&parse(e.d)>=a&&parse(e.d)<b),act:activeAims()}}
+function aimSumCard(id,a,b){const el=$(id),S=aimsIn(a,b);el.hidden=!A.length;if(!A.length)return;
+  let h='<h2>เป้าหมาย</h2>';
+  if(S.done.length)h+=`<div class="sub">ทำสำเร็จในช่วงนี้</div><ul class="key">${S.done.map(x=>`<li><span class="ok">✓</span><div>${esc(x.t)}<small>${thd(new Date(x.done))}</small></div></li>`).join('')}</ul>`;
+  if(S.steps.length)h+=`<div class="fl"><span>ขั้นตอนที่ทำได้ในช่วงนี้</span><b>${S.steps.length} ขั้น</b></div>`;
+  if(S.lk.length){const m=avg(S.lk);h+=`<div class="fl"><span>บันทึกเรื่องเป้าหมาย</span><b>${S.lk.length} เรื่อง · ${moodLbl(m)}</b></div>`}
+  if(S.act.length)h+=`<div class="sub" style="margin-top:8px">กำลังทำ</div>${S.act.slice(0,5).map(x=>`<div class="fl"><span>${esc(x.t)}</span><b>${x.st&&x.st.length?aimPct(x)+'%':x.due?(daysTo(x.due)>=0?`อีก ${daysTo(x.due)} วัน`:'เลยกำหนด'):''}</b></div>`).join('')}`;
+  el.innerHTML=h;
+}
+function aimText(a,b){if(!A.length)return'';const S=aimsIn(a,b);let t='\n--- เป้าหมาย ---\n';
+  if(S.done.length)t+=`ทำสำเร็จในช่วงนี้: ${S.done.map(x=>`${x.t} (${thd(new Date(x.done))})`).join(', ')}\n`;
+  for(const x of S.steps)t+=`- ทำขั้นตอน "${x.s.t}" ของเป้า "${x.a.t}" เมื่อ ${thd(new Date(x.s.d))}\n`;
+  if(S.act.length){t+='กำลังทำ:\n';for(const x of S.act){const n=(x.st||[]).length;t+=`- ${x.t}${x.due?` · ${dueTxt(x)}`:''}${n?` · ขั้นตอน ${stepsDone(x)}/${n} (${(x.st||[]).map(s=>(s.d?'✓ ':'○ ')+s.t).join(', ')})`:''}${x.w?` · เหตุผล: ${x.w.replace(/\n/g,' ')}`:''}\n`}}
+  return t;
+}
+
 /* ---------- summaries ---------- */
 let wOff=0,mOff=0,sumYear=false,wData=[],mData=[],wRange=null,mRange=null,sumView='week';
 const weekStart=o=>{const d=new Date(TODAY.getFullYear(),TODAY.getMonth(),TODAY.getDate());d.setDate(d.getDate()-((d.getDay()+6)%7)+o*7);return d};
@@ -429,7 +535,7 @@ function renderWeek(){
   const a=weekStart(wOff),b=new Date(a);b.setDate(b.getDate()+7);const e2=new Date(b);e2.setDate(e2.getDate()-1);
   $('wLbl').textContent=`${a.getDate()} ${TM[a.getMonth()]} – ${e2.getDate()} ${TM[e2.getMonth()]} ${e2.getFullYear()+543}`;
   wData=inRange(a,b);$('wHead').textContent=headline(wData);
-  tally('wTally','wCount',wData);keyList('wKey',wData);drawWeek();$('out-week').hidden=true;wRange=[a,b];foodCard('wFood',a,b,'w');
+  tally('wTally','wCount',wData);keyList('wKey',wData);drawWeek();$('out-week').hidden=true;wRange=[a,b];aimSumCard('wAims',a,b);foodCard('wFood',a,b,'w');
 }
 const wfig=$('wfig');
 function drawWeek(){
@@ -459,7 +565,7 @@ function renderSumYear(){
   const mx=Math.max(.5,...has.map(x=>Math.abs(x[0])));
   $('ybars').innerHTML=ms.map((v,i)=>{const h=v===null?0:Math.max(6,Math.abs(v)/mx*95),c=v===null?'':col(clampM(v*1.5));
     return`<div class="yb" data-yb="${i}"><div class="up">${v>0?`<i style="height:${h}%;background:${c}"></i>`:''}</div><div class="dn">${v!==null&&v<=0?`<i style="height:${h}%;background:${c}"></i>`:''}</div><small>${TM[i].replace(/\./g,'')}</small></div>`}).join('');
-  tally('mTally','mCount',mData);keyList('mKey',mData,6);$('out-month').hidden=true;mRange=[new Date(y,0,1),new Date(y+1,0,1)];foodCard('mFood',mRange[0],mRange[1],'y');
+  tally('mTally','mCount',mData);keyList('mKey',mData,6);$('out-month').hidden=true;mRange=[new Date(y,0,1),new Date(y+1,0,1)];aimSumCard('mAims',mRange[0],mRange[1]);foodCard('mFood',mRange[0],mRange[1],'y');
 }
 function renderMonth(){
   $('ycard').hidden=!sumYear;$('mcard').hidden=sumYear;
@@ -474,16 +580,16 @@ function renderMonth(){
   let h=['จ','อ','พ','พฤ','ศ','ส','อา'].map(d=>`<i>${d}</i>`).join('')+'<span style="visibility:hidden"></span>'.repeat((a.getDay()+6)%7);
   for(let d=1;d<=new Date(b-1).getDate();d++){const k=ymd(new Date(a.getFullYear(),a.getMonth(),d)),day=BD[k];
     h+=`<span class="${day?'has':''} ${k===ymd(TODAY)?'today':''}" ${day?`style="--c:${col(clampM(avg(day)))}"`:''}>${d}</span>`}
-  $('cal').innerHTML=h;tally('mTally','mCount',mData);keyList('mKey',mData);$('out-month').hidden=true;mRange=[a,b];foodCard('mFood',a,b,'m');
+  $('cal').innerHTML=h;tally('mTally','mCount',mData);keyList('mKey',mData);$('out-month').hidden=true;mRange=[a,b];aimSumCard('mAims',a,b);foodCard('mFood',a,b,'m');
 }
 $('lg').innerHTML=[-2,-1,0,1,2].map(m=>`<em style="background:${col(m)}"></em>`).join('');
 
 function asText(kind){
   const a=kind==='week'?wData:mData,lbl=kind==='week'?$('wLbl').textContent:$('mLbl').textContent;
-  const r=kind==='week'?wRange:mRange,ft=r?foodText(r[0],r[1],kind==='week'?'w':sumYear?'y':'m'):'';
-  let t=`บันทึกความรู้สึก${ft?'และการกิน':''} ${lbl} (${a.length} บันทึก)\nช่วยสรุปว่าช่วงนี้อารมณ์เป็นอย่างไร มีเรื่องอะไรสำคัญ${ft?' การกินเป็นอย่างไรเทียบกับเป้า อาหารกับความรู้สึกสัมพันธ์กันไหม':''} และมีอะไรที่ควรสังเกต\n`;
-  for(const e of a){const d=parse(e.d);t+=`\n[วัน${TDF[d.getDay()]} ${thd(d)} ${hm(d)}] ${e.t} · รู้สึก: ${ML[e.m+2]}${e.s?'\n'+e.s:''}${e.p&&e.p.length?`\n(แนบรูป ${e.p.length} รูป)`:''}\n`}
-  return t+ft;
+  const r=kind==='week'?wRange:mRange,ft=r?foodText(r[0],r[1],kind==='week'?'w':sumYear?'y':'m'):'',at=r?aimText(r[0],r[1]):'';
+  let t=`บันทึกความรู้สึก${ft?'และการกิน':''} ${lbl} (${a.length} บันทึก)\nช่วยสรุปว่าช่วงนี้อารมณ์เป็นอย่างไร มีเรื่องอะไรสำคัญ${at?' เป้าหมายคืบหน้าแค่ไหน':''}${ft?' การกินเป็นอย่างไรเทียบกับเป้า อาหารกับความรู้สึกสัมพันธ์กันไหม':''} และมีอะไรที่ควรสังเกต\n`;
+  for(const e of a){const d=parse(e.d);t+=`\n[วัน${TDF[d.getDay()]} ${thd(d)} ${hm(d)}] ${e.t} · รู้สึก: ${ML[e.m+2]}${aimById(e.g)?` · เป้าหมาย: ${aimById(e.g).t}`:''}${e.s?'\n'+e.s:''}${e.p&&e.p.length?`\n(แนบรูป ${e.p.length} รูป)`:''}\n`}
+  return t+at+ft;
 }
 async function copyText(t){
   try{await navigator.clipboard.writeText(t);return true}catch(_){}
@@ -496,17 +602,18 @@ document.querySelectorAll('[data-copy]').forEach(b=>b.onclick=async()=>{
 
 /* ---------- backup / import ---------- */
 let bkMap={};
-const pending=()=>[...E,...M].filter(e=>bkMap[e.id]===undefined||(e.u||0)>bkMap[e.id]);
+const pending=()=>[...E,...M,...A].filter(e=>bkMap[e.id]===undefined||(e.u||0)>bkMap[e.id]);
 const isMeal=x=>Array.isArray(x.it);
+const isAim=x=>Array.isArray(x.st);
 const foodExtra=()=>({days:Object.values(DAYS),goal:GIN,myfoods:MYF});
 function markBacked(list){for(const e of list)bkMap[e.id]=e.u||0;DB.setMeta('bkmap',bkMap).catch(()=>{});lsSet('lastBackup',new Date().toISOString());bkInfo();remindCheck()}
 function bkInfo(){
   const pn=pending().length,dd=!!lsGet('daysDirty'),nb=$('bkNew');nb.disabled=!pn&&!dd;nb.textContent=pn?`สำรองเรื่องใหม่ (${pn} เรื่อง)`:dd?'สำรองเรื่องใหม่ (น้ำและน้ำหนัก)':'สำรองครบแล้ว ไม่มีเรื่องใหม่';nb.style.opacity=pn||dd?1:.5;
   const n=[...E,...M].reduce((s,e)=>s+(e.p?e.p.length:0),0),last=lsGet('lastBackup');
   const days=last?Math.floor((Date.now()-new Date(last))/864e5):null;
-  $('bkInfo').textContent=`${E.length} บันทึก · ${M.length} มื้อ · รูป ${n} รูป · สำรองล่าสุด: ${last?thd(new Date(last))+(days>0?` (${days} วันก่อน)`:' (วันนี้)'):'ยังไม่เคยสำรอง'}`;
+  $('bkInfo').textContent=`${E.length} บันทึก · ${M.length} มื้อ · ${A.length} เป้าหมาย · รูป ${n} รูป · สำรองล่าสุด: ${last?thd(new Date(last))+(days>0?` (${days} วันก่อน)`:' (วันนี้)'):'ยังไม่เคยสำรอง'}`;
   $('bkCard').classList.toggle('warn',pn>0);
-  $('verLbl').textContent=`สมุดใจ เวอร์ชัน ${VER}`;goalCard();
+  $('verLbl').textContent=`สมุดใจ เวอร์ชัน ${VER}`;goalCard();aimCard();
 }
 async function saveFile(blob,name,type){
   const file=new File([blob],name,{type});
@@ -530,21 +637,23 @@ async function smallList(list){const out=[];for(const e of list){const c=Object.
 const kb=b=>b>=1048576?(b/1048576).toFixed(1)+' MB':Math.max(1,Math.round(b/1024))+' KB';
 async function exportZip(onlyNew){
   if(typeof JSZip==='undefined'){toast('สำรองแบบ .zip ไม่ได้ ลองแบบ .json แทน');return}
-  const list=onlyNew?pending():[...E,...M];
+  const list=onlyNew?pending():[...E,...M,...A];
   if(!list.length&&!(onlyNew&&lsGet('daysDirty'))){toast('สำรองครบแล้ว ไม่มีเรื่องใหม่');return}
   toast('กำลังเตรียมไฟล์…');
-  const zip=new JSZip(),small=await smallList(list);
+  const zip=new JSZip(),small=await smallList(list.filter(x=>!isAim(x)));
   const out=small.map(e=>{const c=Object.assign({},e);c.p=(e.p||[]).map((d,i)=>{const name=`photos/${e.id}-${i+1}.jpg`;zip.file(name,d.slice(d.indexOf(',')+1),{base64:true});return name});return c});
-  zip.file('data.json',JSON.stringify(Object.assign({app:'samudjai',version:VER,exported:new Date().toISOString(),kind:onlyNew?'new':'all',entries:out.filter(x=>!isMeal(x)),meals:out.filter(isMeal)},foodExtra())));
+  zip.file('data.json',JSON.stringify(Object.assign({app:'samudjai',version:VER,exported:new Date().toISOString(),kind:onlyNew?'new':'all',entries:out.filter(x=>!isMeal(x)),meals:out.filter(isMeal),aims:list.filter(isAim)},foodExtra())));
   const blob=await zip.generateAsync({type:'blob',compression:'STORE'});
   if(await saveFile(blob,`samudjai-${onlyNew?'new':'all'}-${stamp()}.zip`,'application/zip')){markBacked(list);lsSet('daysDirty','');toast(`สำรองแล้ว ${list.length} เรื่อง · ไฟล์ ${kb(blob.size)}`)}
 }
 async function exportJson(){
   toast('กำลังเตรียมไฟล์…');
-  const blob=new Blob([JSON.stringify(Object.assign({app:'samudjai',version:VER,exported:new Date().toISOString(),entries:await smallList(E),meals:await smallList(M)},foodExtra()))],{type:'application/json'});
-  if(await saveFile(blob,`samudjai-all-${stamp()}.json`,'application/json')){markBacked([...E,...M]);lsSet('daysDirty','');toast(`สำรองแล้ว ${E.length+M.length} เรื่อง · ไฟล์ ${kb(blob.size)}`)}
+  const blob=new Blob([JSON.stringify(Object.assign({app:'samudjai',version:VER,exported:new Date().toISOString(),entries:await smallList(E),meals:await smallList(M),aims:A},foodExtra()))],{type:'application/json'});
+  if(await saveFile(blob,`samudjai-all-${stamp()}.json`,'application/json')){markBacked([...E,...M,...A]);lsSet('daysDirty','');toast(`สำรองแล้ว ${E.length+M.length+A.length} เรื่อง · ไฟล์ ${kb(blob.size)}`)}
 }
 const validEntry=e=>e&&typeof e.id==='string'&&typeof e.d==='string'&&/^\d{4}-\d{2}-\d{2}/.test(e.d)&&Number.isInteger(e.m)&&e.m>=-2&&e.m<=2;
+const validAim=a=>a&&typeof a.id==='string'&&typeof a.t==='string'&&a.t.trim();
+const cleanAim=a=>({id:a.id,t:a.t,w:String(a.w||''),due:/^\d{4}-\d{2}-\d{2}$/.test(a.due)?a.due:'',st:(Array.isArray(a.st)?a.st:[]).filter(s=>s&&typeof s.t==='string').map(s=>({t:s.t,d:+s.d||0})),done:+a.done||0,c:+a.c||0,u:+a.u||0});
 const validMeal=m=>m&&typeof m.id==='string'&&typeof m.d==='string'&&/^\d{4}-\d{2}-\d{2}/.test(m.d)&&Array.isArray(m.it);
 function cleanMeal(m){const fx=Array.isArray(m.fx)?m.fx.filter(x=>typeof x==='string'):[];
   const it=m.it.filter(i=>i&&typeof i.n==='string').map(i=>{const o={n:i.n,u:String(i.u||'ส่วน'),q:+i.q>0?+i.q:1,tg:TIPS[i.tg]?i.tg:''};for(const x of NK)o[x]=+i[x]||0;return o});
@@ -561,19 +670,22 @@ async function importFile(file){
   }catch(_){toast('ไฟล์นี้เปิดไม่ได้ ใช้ไฟล์สำรองจากสมุดใจนะ');return}
   const inc=(data&&Array.isArray(data.entries)?data.entries:[]).filter(validEntry);
   const incM=(data&&Array.isArray(data.meals)?data.meals:[]).filter(validMeal),incD=(data&&Array.isArray(data.days)?data.days:[]).filter(d=>d&&/^\d{4}-\d{2}-\d{2}$/.test(d.k));
-  if(!inc.length&&!incM.length&&!incD.length){toast('ไม่พบบันทึกในไฟล์นี้');return}
+  const incA=(data&&Array.isArray(data.aims)?data.aims:[]).filter(validAim);
+  if(!inc.length&&!incM.length&&!incD.length&&!incA.length){toast('ไม่พบบันทึกในไฟล์นี้');return}
   const map=new Map(E.map(e=>[e.id,e]));const put=[];let added=0,updated=0;
-  for(const e of inc){const x={id:e.id,d:e.d,t:String(e.t||ML[e.m+2]),m:e.m,s:String(e.s||''),p:Array.isArray(e.p)?e.p.filter(p=>typeof p==='string'&&p.startsWith('data:image/')):[],c:e.c||0,u:e.u||0};
+  for(const e of inc){const x={id:e.id,d:e.d,t:String(e.t||ML[e.m+2]),m:e.m,s:String(e.s||''),p:Array.isArray(e.p)?e.p.filter(p=>typeof p==='string'&&p.startsWith('data:image/')):[],c:e.c||0,u:e.u||0};if(typeof e.g==='string'&&e.g)x.g=e.g;
     const old=map.get(e.id);
     if(!old){map.set(x.id,x);put.push(x);added++}
     else if((x.u||0)>(old.u||0)){map.set(x.id,x);put.push(x);updated++}}
   const mm=new Map(M.map(m=>[m.id,m])),putM=[];
   for(const m of incM){const x=cleanMeal(m),old=mm.get(x.id);if(!old){mm.set(x.id,x);putM.push(x);added++}else if(x.u>(old.u||0)){mm.set(x.id,x);putM.push(x);updated++}}
+  const am=new Map(A.map(a=>[a.id,a])),putA=[];
+  for(const a of incA){const x=cleanAim(a),old=am.get(x.id);if(!old){am.set(x.id,x);putA.push(x);added++}else if(x.u>(old.u||0)){am.set(x.id,x);putA.push(x);updated++}}
   const putD=[];for(const d of incD){const old=DAYS[d.k];if(!old||(d.u||0)>(old.u||0)){const x={k:d.k,w:num(d.w),wt:Math.max(0,+d.wt||0),run:!!d.run,u:d.u||0};DAYS[d.k]=x;putD.push(x)}}
   if(data.goal&&calcGoal(data.goal)&&(!GIN||(data.goal.u||0)>(GIN.u||0))){const g=data.goal;GIN={sex:g.sex==='f'?'f':'m',act:+g.act||1.4,age:num(g.age),h:num(g.h),w:num(g.w),t:num(g.t),k:num(g.k),p:num(g.p),u:g.u||0};GOAL=calcGoal(GIN);DB.setMeta('goal',GIN).catch(()=>{})}
   if(Array.isArray(data.myfoods)){const names=new Set(MYF.map(f=>f.n));for(const f of data.myfoods)if(f&&typeof f.n==='string'&&!names.has(f.n)&&isFinite(+f.k)){MYF.push({n:f.n,u:'ส่วน',k:+f.k,p:+f.p||0,c:0,f:0,na:0,sg:0,tg:'',my:1});names.add(f.n)}DB.setMeta('myfoods',MYF).catch(()=>{})}
-  try{await DB.putMany(put);await DB.putIn('meals',putM);await DB.putIn('days',putD)}catch(_){toast('นำเข้าไม่สำเร็จ พื้นที่ในเครื่องอาจเต็ม');return}
-  E=[...map.values()];M=[...mm.values()];for(const x of [...put,...putM])bkMap[x.id]=x.u||0;DB.setMeta('bkmap',bkMap).catch(()=>{});renderAll();bkInfo();
+  try{await DB.putMany(put);await DB.putIn('meals',putM);await DB.putIn('days',putD);await DB.putIn('aims',putA)}catch(_){toast('นำเข้าไม่สำเร็จ พื้นที่ในเครื่องอาจเต็ม');return}
+  E=[...map.values()];M=[...mm.values()];A=[...am.values()];for(const x of [...put,...putM,...putA])bkMap[x.id]=x.u||0;DB.setMeta('bkmap',bkMap).catch(()=>{});renderAll();bkInfo();
   if(!added&&!updated&&putD.length){toast(`นำเข้าแล้ว ข้อมูลน้ำและน้ำหนัก ${putD.length} วัน`);return}
   toast(added||updated?`นำเข้าแล้ว เพิ่มใหม่ ${added} เรื่อง${updated?` อัปเดต ${updated} เรื่อง`:''}`:'ทุกเรื่องในไฟล์มีอยู่แล้ว ไม่มีอะไรซ้ำ');
 }
@@ -584,27 +696,30 @@ $('imBtn').onclick=()=>$('imFile').click();
 $('imFile').addEventListener('change',ev=>{const f=ev.target.files[0];ev.target.value='';if(f)importFile(f)});
 
 /* ---------- navigation ---------- */
-const SCR=['list','new','week','month','more','food','meal','goal'];
-const NAVOF={week:'sum',month:'sum',goal:'more'};
+const SCR=['list','new','week','month','more','food','meal','goal','aims','aim'];
+const NAVOF={week:'sum',month:'sum',goal:'more',aims:'more',aim:'more'};
 function show(v){
   if(v==='sum')v=sumView;
   if(v==='week'||v==='month')sumView=v;
   if(curScr==='new'&&v!=='new'){flushDraft();if(draft)toast('เก็บที่พิมพ์ไว้ให้แล้ว กด + เพื่อพิมพ์ต่อ')}
+  if(curScr==='aim'&&v!=='aim'){flushDraft();if(adraft)toast('เก็บที่พิมพ์ไว้ให้แล้ว แตะเป้าเดิมหรือกด + เพื่อพิมพ์ต่อ')}
   if(curScr==='meal'&&v!=='meal'){flushDraft();if(mdraft)toast('เก็บที่จดไว้ให้แล้ว กด + ในหน้าอาหารเพื่อจดต่อ')}
   if(v==='goal'&&curScr!=='goal')openGoal();
   curScr=v;
-  const sv=v==='new'||v==='meal'||v==='goal',fab=$('fab');fab.textContent=sv?'บันทึก':'+';fab.classList.toggle('fsave',sv);fab.setAttribute('aria-label',sv?'บันทึก':v==='food'?'จดมื้อใหม่':'บันทึกใหม่');
+  const sv=v==='new'||v==='meal'||v==='goal'||v==='aim',fab=$('fab');fab.textContent=sv?'บันทึก':'+';fab.classList.toggle('fsave',sv);fab.setAttribute('aria-label',sv?'บันทึก':v==='food'?'จดมื้อใหม่':v==='aims'?'เพิ่มเป้าหมาย':'บันทึกใหม่');
   SCR.forEach(s=>$('s-'+s).hidden=s!==v);
   document.querySelectorAll('.nav [data-go]').forEach(b=>b.classList.toggle('on',b.dataset.go===(NAVOF[v]||v)));
   if(v==='week')drawWeek();
   if(v==='food')renderFood();
   if(v==='more')bkInfo();
+  if(v==='aims')renderAims();
   $('s-'+v).scrollTop=0;
 }
 document.addEventListener('click',ev=>{
   const T=ev.target;
-  if(T.closest('#fab')){curScr==='new'?save():curScr==='meal'?saveMeal():curScr==='goal'?saveGoal():curScr==='food'?openMeal(null):openForm(null);return}
+  if(T.closest('#fab')){curScr==='new'?save():curScr==='meal'?saveMeal():curScr==='goal'?saveGoal():curScr==='aim'?saveAim():curScr==='food'?openMeal(null):curScr==='aims'?openAim(null):openForm(null);return}
   const g=T.closest('[data-go]');if(g){show(g.dataset.go);return}
+  if(aimClick(T))return;
   const pi=T.closest('[data-ph]');if(pi){const lb=document.createElement('div');lb.className='lb';lb.innerHTML=`<img src="${esc(pi.src)}" alt="">`;lb.onclick=()=>lb.remove();$('app').appendChild(lb);return}
   const cp=T.closest('[data-crop]');if(cp){const i=+cp.dataset.crop,arr=phArr();cropImage(arr[i]).then(d=>{if(d){arr[i]=d;renderPhotos();saveDraftSoon()}});return}
   const rp=T.closest('[data-rmph]');if(rp){phArr().splice(+rp.dataset.rmph,1);renderPhotos();saveDraftSoon();return}
@@ -639,7 +754,7 @@ document.addEventListener('click',ev=>{
   const yb=T.closest('[data-yb]');if(yb){mOff=offOf(new Date(monthOf(mOff).getFullYear(),+yb.dataset.yb,1));sumYear=false;renderMonth();return}
 });
 let tt;function toast(m){const t=$('toast');t.textContent=m;t.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('show'),2600)}
-function renderAll(){TODAY=new Date();renderList();renderWeek();renderMonth();renderFood()}
+function renderAll(){TODAY=new Date();renderList();renderWeek();renderMonth();renderFood();renderAims()}
 document.addEventListener('visibilitychange',()=>{if(document.hidden){flushDraft();return}
   const was=ymd(TODAY);TODAY=new Date();if(ymd(TODAY)!==was){if(sel===was)sel=ymd(TODAY);if(fSel===was)fSel=ymd(TODAY);renderAll()}});
 
@@ -696,7 +811,8 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)remindChec
 (async()=>{
   try{await DB.open();E=(await DB.all())||[];draft=(await DB.getMeta('draft'))||null;bkMap=(await DB.getMeta('bkmap'))||{};
     M=(await DB.allOf('meals'))||[];for(const d of (await DB.allOf('days'))||[])DAYS[d.k]=d;
-    GIN=(await DB.getMeta('goal'))||null;GOAL=calcGoal(GIN);MYF=(await DB.getMeta('myfoods'))||[];mdraft=(await DB.getMeta('mdraft'))||null}
+    GIN=(await DB.getMeta('goal'))||null;GOAL=calcGoal(GIN);MYF=(await DB.getMeta('myfoods'))||[];mdraft=(await DB.getMeta('mdraft'))||null;
+    A=(await DB.allOf('aims'))||[];adraft=(await DB.getMeta('adraft'))||null}
   catch(_){toast('เปิดที่เก็บข้อมูลไม่ได้ ถ้าใช้โหมดส่วนตัวอยู่ ให้ปิดก่อน')}
   renderAll();setTimeout(remindCheck,1500);
 })();

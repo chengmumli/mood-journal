@@ -223,3 +223,25 @@ textarea.short{min-height:80px}
 #s-week .top h1,#s-month .top h1{font-size:25px}
 #s-week .seg button,#s-month .seg button{padding:6px 10px;font-size:13px}
 .klbl{display:flex;gap:3px;margin-bottom:6px}.klbl span{flex:1;text-align:center;font:12px Mitr,sans-serif;color:var(--soft);white-space:nowrap;overflow:hidden}
+/* goals */
+.aim{display:grid;grid-template-columns:30px minmax(0,1fr);gap:10px;align-items:start;padding:12px;border-radius:16px;background:var(--card);border:1px solid var(--line);margin-bottom:8px;cursor:pointer}
+.aim h3{margin:0;font-size:16px;line-height:1.35;overflow-wrap:anywhere}
+.aim small{display:block;color:var(--soft);font-size:13px;margin-top:2px}
+.aim small.late{color:#c0392b}
+.aim .bar{height:6px;margin-top:8px}
+.aim.is-done h3{color:var(--soft)}
+.tick{width:26px;height:26px;border-radius:50%;border:2px solid var(--soft);background:none;padding:0;cursor:pointer;position:relative;flex:none;margin-top:1px}
+.is-done>.tick,.step.on .tick{background:var(--plum);border-color:var(--plum)}
+.is-done>.tick::after,.step.on .tick::after{content:"";position:absolute;left:7px;top:3px;width:7px;height:12px;border:solid var(--plumink);border-width:0 2.5px 2.5px 0;transform:rotate(45deg)}
+.step{display:grid;grid-template-columns:26px minmax(0,1fr) 32px;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+.step span{overflow-wrap:anywhere}
+.step.on span{color:var(--soft);text-decoration:line-through}
+.step .x{border:0;background:none;color:var(--soft);font-size:22px;line-height:1;cursor:pointer;padding:4px}
+.sadd{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin-top:8px}
+.dt.one{grid-template-columns:minmax(0,1fr)}
+.adone{display:block;width:100%;margin:20px 0 4px;border:1.5px dashed var(--plum);background:none;color:var(--plum);border-radius:16px;padding:12px;font:500 15px Mitr,sans-serif;cursor:pointer}
+.adone.on{background:var(--tint);border-style:solid}
+.alink span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.alink{gap:10px}
+.alink b{white-space:nowrap;font-size:14px;color:var(--soft)}
+.key .ok{color:var(--plum);font:500 16px Mitr,sans-serif;text-align:center}
