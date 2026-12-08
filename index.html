@@ -16,7 +16,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Mitr:wght@400;500&family=Sarabun:wght@400;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=1.1.1">
+<link rel="stylesheet" href="style.css?v=1.2.0">
 </head>
 <body>
 <div class="app" id="app">
@@ -38,6 +38,7 @@
     <input id="f-title" placeholder="เกิดอะไรขึ้น สั้นๆ" autocomplete="off">
     <label class="l" for="f-story">เรื่องราว</label>
     <textarea id="f-story" placeholder="เล่าสิ่งที่เจอ ณ ตอนนี้…"></textarea>
+    <div id="fAimWrap" hidden><label class="l">เกี่ยวกับเป้าหมาย <span class="opt">ไม่ใส่ก็ได้</span></label><div class="when" id="fAims"></div></div>
     <label class="l">รูปภาพ</label>
     <div class="photos" id="fPhotos"></div>
     <input type="file" id="f-file" accept="image/*" multiple hidden>
@@ -53,6 +54,7 @@
     <div class="card"><h2 id="wHead"></h2><div class="sub">แต่ละจุดคือหนึ่งบันทึก เส้นคือค่าเฉลี่ยของวัน</div><div class="fig" id="wfig"></div></div>
     <div class="card"><h2>สัดส่วนความรู้สึก</h2><div class="tally" id="wTally"></div><div class="sub" id="wCount"></div></div>
     <div class="card"><h2>เรื่องสำคัญของสัปดาห์</h2><ul class="key" id="wKey"></ul></div>
+    <div class="card" id="wAims" hidden></div>
     <div class="card" id="wFood"></div>
     <button class="copy" data-copy="week">คัดลอกสัปดาห์นี้ ไปให้ AI สรุป</button>
     <pre class="out" id="out-week" hidden></pre>
@@ -66,6 +68,7 @@
       <div class="legend"><span>เศร้ามาก</span><div id="lg"></div><span>สุขมาก</span></div></div>
     <div class="card"><h2 id="mHead"></h2><div class="tally" id="mTally"></div><div class="sub" id="mCount"></div></div>
     <div class="card"><h2 id="mKeyH">เรื่องสำคัญของเดือน</h2><ul class="key" id="mKey"></ul></div>
+    <div class="card" id="mAims" hidden></div>
     <div class="card" id="mFood"></div>
     <button class="copy" data-copy="month" id="mCopy">คัดลอกเดือนนี้ ไปให้ AI สรุป</button>
     <pre class="out" id="out-month" hidden></pre>
@@ -129,8 +132,31 @@
     </div>
   </section>
 
+  <section class="scr" id="s-aims" hidden>
+    <div class="top"><div><h1>เป้าหมาย</h1><div class="sub" id="aSub"></div></div><div class="seg"><button data-af="a" class="on">กำลังทำ</button><button data-af="d">สำเร็จแล้ว</button></div></div>
+    <div id="aims"></div>
+  </section>
+
+  <section class="scr" id="s-aim" hidden>
+    <div class="top"><button class="ghost" data-go="aims">‹ กลับ</button><h1 style="font-size:22px" id="aimTitle">เป้าหมายใหม่</h1><span style="width:48px"></span></div>
+    <label class="l" for="a-title">อยากทำอะไรให้สำเร็จ</label>
+    <input id="a-title" placeholder="เช่น วิ่ง 10 กิโลให้ได้" autocomplete="off">
+    <label class="l" for="a-why">ทำไมถึงอยากทำ <span class="opt">ไม่ใส่ก็ได้</span></label>
+    <textarea id="a-why" class="short" placeholder="เหตุผล หรือภาพที่อยากเห็นตอนทำสำเร็จ"></textarea>
+    <label class="l">ทำให้ได้ภายใน <span class="opt">ไม่ใส่ก็ได้</span></label>
+    <div class="when" id="aDue"></div>
+    <div class="dt one"><input type="date" id="a-date"></div>
+    <label class="l">ขั้นตอนย่อย <span class="opt">ติ๊กเมื่อทำแล้ว</span></label>
+    <div id="aSteps"></div>
+    <div class="sadd"><input id="a-step" placeholder="เพิ่มขั้นตอน เช่น วิ่งให้ได้ 3 กม." autocomplete="off" enterkeyhint="done"><button class="chip" id="aStepAdd">เพิ่ม</button></div>
+    <button class="adone" id="aDone"></button>
+    <div id="aLinked"></div>
+    <button class="del" id="adel" hidden>ลบเป้าหมายนี้</button>
+  </section>
+
   <section class="scr" id="s-more" hidden>
     <div class="top"><h1>อื่นๆ</h1></div>
+    <div class="card" id="aimCard"></div>
     <div class="card" id="goalCard"></div>
     <div class="card" id="bkCard">
       <h2>สำรองข้อมูล</h2>
@@ -140,7 +166,7 @@
       <button class="btn" id="bkNew">สำรองเรื่องใหม่</button>
       <button class="btn light" id="bkZip">สำรองทั้งหมด (.zip)</button>
       <button class="btn light" id="bkJson">สำรองทั้งหมด (.json)</button>
-      <p class="sub">ไฟล์สำรองรวมบันทึกอาหาร น้ำ น้ำหนัก และเป้าหมายด้วย "สำรองเรื่องใหม่" เก็บเฉพาะเรื่องที่จดหรือแก้หลังการสำรองครั้งก่อน ไฟล์จะไม่ซ้ำกัน เก็บไฟล์ทุกไฟล์ไว้ด้วยกัน เวลานำเข้าให้นำเข้าทีละไฟล์จนครบ ส่วน "สำรองทั้งหมด" รวมทุกเรื่องไว้ในไฟล์เดียว แอปจะเตือนให้สำรองทุกวันศุกร์ 18:00 ถ้ามีเรื่องใหม่</p>
+      <p class="sub">ไฟล์สำรองรวมบันทึกอาหาร น้ำ น้ำหนัก เป้าหมายอาหาร และรายการเป้าหมายด้วย "สำรองเรื่องใหม่" เก็บเฉพาะเรื่องที่จดหรือแก้หลังการสำรองครั้งก่อน ไฟล์จะไม่ซ้ำกัน เก็บไฟล์ทุกไฟล์ไว้ด้วยกัน เวลานำเข้าให้นำเข้าทีละไฟล์จนครบ ส่วน "สำรองทั้งหมด" รวมทุกเรื่องไว้ในไฟล์เดียว แอปจะเตือนให้สำรองทุกวันศุกร์ 18:00 ถ้ามีเรื่องใหม่</p>
     </div>
     <div class="card">
       <h2>นำเข้าไฟล์สำรอง</h2>
@@ -168,7 +194,7 @@
   <div class="banner" id="banner" hidden></div>
 </div>
 <script src="jszip.min.js"></script>
-<script src="food-data.js?v=1.1.1"></script>
-<script src="app.js?v=1.1.1"></script>
+<script src="food-data.js?v=1.2.0"></script>
+<script src="app.js?v=1.2.0"></script>
 </body>
 </html>
