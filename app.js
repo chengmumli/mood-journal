@@ -1,8 +1,8 @@
 /* สมุดใจ — mood journal PWA. All data stays on this device (IndexedDB). */
 'use strict';
 {
-const VER='1.3.0';
-const NEWS={'1.3.0':'เลือกหน้าจอ สว่าง หรือ มืด ได้เอง หรือให้ตามเครื่อง (อยู่ในเมนู อื่นๆ)','1.2.0':'รายการเป้าหมายที่อยากทำให้สำเร็จ: แบ่งขั้นตอนย่อยแล้วติ๊กไปทีละขั้น ตั้งวันที่อยากทำให้ได้ ผูกบันทึกความรู้สึกกับเป้า และสรุปเป้าหมายในหน้าสรุป (อยู่ในเมนู อื่นๆ)','1.1.1':'แก้ข้อความในหน้าเป้าหมายอาหาร ให้แชร์แอปให้คนอื่นใช้ได้','1.1.0':'เมนูอาหารใหม่: จดมื้ออาหาร นับแคลและโปรตีนจากตารางอาหารไทยในแอป จดน้ำและน้ำหนัก ตั้งเป้าตามคู่มือ บอกความรู้สึกหลังกิน และสรุปการกินในหน้าสรุป','1.0.5':'เตือนสำรองไฟล์สัปดาห์ละครั้ง ทุกวันศุกร์ 18:00','1.0.4':'ไฟล์สำรองเล็กลงมาก ย่อรูปตอนสำรอง เลือกขนาดรูปได้ เล็ก กลาง เต็ม','1.0.3':'เตือนสำรองไฟล์ทุกวันตอน 18:00 และปุ่มสำรองเฉพาะเรื่องใหม่ ไม่สำรองซ้ำ','1.0.2':'ครอปรูปได้ตอนเพิ่มรูป และแตะรูปในหน้าจดเพื่อครอปใหม่','1.0.1':'หลังอัปเดตจะขึ้นบอกว่าเป็นเวอร์ชันล่าสุดแล้ว และมีปุ่มตรวจหาเวอร์ชันใหม่ในเมนู อื่นๆ','1.0.0':'เวอร์ชันแรก: จดความรู้สึก แนบรูป สรุปสัปดาห์/เดือน/ปี และสำรองไฟล์'};
+const VER='1.4.0';
+const NEWS={'1.4.0':'บันทึกผลตรวจสุขภาพ: จดค่าเลือด เช่น eGFR น้ำตาล ไต LDL ดูว่าขึ้นหรือลงจากครั้งก่อน ตั้งเกณฑ์เตือนเองได้ และใส่ชื่อได้ว่าเป็นผลของใคร (อยู่ในเมนู อื่นๆ)','1.3.0':'เลือกหน้าจอ สว่าง หรือ มืด ได้เอง หรือให้ตามเครื่อง (อยู่ในเมนู อื่นๆ)','1.2.0':'รายการเป้าหมายที่อยากทำให้สำเร็จ: แบ่งขั้นตอนย่อยแล้วติ๊กไปทีละขั้น ตั้งวันที่อยากทำให้ได้ ผูกบันทึกความรู้สึกกับเป้า และสรุปเป้าหมายในหน้าสรุป (อยู่ในเมนู อื่นๆ)','1.1.1':'แก้ข้อความในหน้าเป้าหมายอาหาร ให้แชร์แอปให้คนอื่นใช้ได้','1.1.0':'เมนูอาหารใหม่: จดมื้ออาหาร นับแคลและโปรตีนจากตารางอาหารไทยในแอป จดน้ำและน้ำหนัก ตั้งเป้าตามคู่มือ บอกความรู้สึกหลังกิน และสรุปการกินในหน้าสรุป','1.0.5':'เตือนสำรองไฟล์สัปดาห์ละครั้ง ทุกวันศุกร์ 18:00','1.0.4':'ไฟล์สำรองเล็กลงมาก ย่อรูปตอนสำรอง เลือกขนาดรูปได้ เล็ก กลาง เต็ม','1.0.3':'เตือนสำรองไฟล์ทุกวันตอน 18:00 และปุ่มสำรองเฉพาะเรื่องใหม่ ไม่สำรองซ้ำ','1.0.2':'ครอปรูปได้ตอนเพิ่มรูป และแตะรูปในหน้าจดเพื่อครอปใหม่','1.0.1':'หลังอัปเดตจะขึ้นบอกว่าเป็นเวอร์ชันล่าสุดแล้ว และมีปุ่มตรวจหาเวอร์ชันใหม่ในเมนู อื่นๆ','1.0.0':'เวอร์ชันแรก: จดความรู้สึก แนบรูป สรุปสัปดาห์/เดือน/ปี และสำรองไฟล์'};
 
 const ML=['เศร้ามาก','เศร้า','เฉยๆ','ดี','สุขมาก'];
 const col=m=>`var(--m${m})`;
@@ -26,9 +26,9 @@ const lsSet=(k,v)=>{try{localStorage.setItem(k,v)}catch(_){}};
 /* ---------- storage (IndexedDB) ---------- */
 const DB={
   db:null,
-  open(){return new Promise((res,rej)=>{const r=indexedDB.open('samudjai',3);r.onupgradeneeded=()=>{const db=r.result,has=n=>db.objectStoreNames.contains(n);
+  open(){return new Promise((res,rej)=>{const r=indexedDB.open('samudjai',4);r.onupgradeneeded=()=>{const db=r.result,has=n=>db.objectStoreNames.contains(n);
     if(!has('entries'))db.createObjectStore('entries',{keyPath:'id'});if(!has('meta'))db.createObjectStore('meta');
-    if(!has('meals'))db.createObjectStore('meals',{keyPath:'id'});if(!has('days'))db.createObjectStore('days',{keyPath:'k'});if(!has('aims'))db.createObjectStore('aims',{keyPath:'id'})};r.onsuccess=()=>{this.db=r.result;res()};r.onerror=()=>rej(r.error)})},
+    if(!has('meals'))db.createObjectStore('meals',{keyPath:'id'});if(!has('days'))db.createObjectStore('days',{keyPath:'k'});if(!has('aims'))db.createObjectStore('aims',{keyPath:'id'});if(!has('labs'))db.createObjectStore('labs',{keyPath:'id'})};r.onsuccess=()=>{this.db=r.result;res()};r.onerror=()=>rej(r.error)})},
   tx(store,mode,fn){return new Promise((res,rej)=>{const t=this.db.transaction(store,mode),s=t.objectStore(store);const out=fn(s);t.oncomplete=()=>res(out&&out.result);t.onerror=()=>rej(t.error)})},
   all(){return this.tx('entries','readonly',s=>s.getAll())},
   put(e){return this.tx('entries','readwrite',s=>{s.put(e)})},
@@ -146,6 +146,7 @@ function formEmpty(){return cur.m===null&&!$('f-title').value.trim()&&!$('f-stor
 let dTimer;
 function saveDraftSoon(){clearTimeout(dTimer);dTimer=setTimeout(flushDraft,400)}
 function flushDraft(){clearTimeout(dTimer);
+  if(curScr==='lab'){ldraft=lEmpty()&&!lcur.id||(lcur.id&&JSON.stringify(lState())===lOrig)?null:lState();DB.setMeta('ldraft',ldraft).catch(()=>{});return}
   if(curScr==='aim'){adraft=aEmpty()&&!acur.id||(acur.id&&JSON.stringify(aState())===aOrig)?null:aState();DB.setMeta('adraft',adraft).catch(()=>{});return}
   if(curScr==='meal'){mdraft=mEmpty()||(mcur.id&&JSON.stringify(mState())===mOrig)?null:mState();DB.setMeta('mdraft',mdraft).catch(()=>{});return}
   if(curScr!=='new')return;if(formEmpty()&&cur.id===null){draft=null}else draft=formState();DB.setMeta('draft',draft).catch(()=>{})}
@@ -521,6 +522,131 @@ function aimText(a,b){if(!A.length)return'';const S=aimsIn(a,b);let t='\n--- เ
   return t;
 }
 
+/* ---------- health checkups (ผลตรวจสุขภาพ) ---------- */
+/* preset lab items: key, name, Thai hint, unit, default high limit, default low limit (general adult values, editable in-app) */
+const LABP=[['egfr','eGFR','การทำงานของไต','mL/min',null,60],['cr','Creatinine','ค่าไต','mg/dL',1.2,null],['bun','BUN','ของเสียในเลือด','mg/dL',20,null],
+  ['a1c','HbA1c','น้ำตาลสะสม','%',6.5,null],['fbs','FBS','น้ำตาลอดอาหาร','mg/dL',100,null],
+  ['ldl','LDL','ไขมันเลว','mg/dL',100,null],['hdl','HDL','ไขมันดี','mg/dL',null,40],['tg','Triglyceride','ไตรกลีเซอไรด์','mg/dL',150,null],['chol','Cholesterol','คอเลสเตอรอลรวม','mg/dL',200,null],
+  ['ua','Uric acid','กรดยูริก','mg/dL',7,null],['sbp','ความดันตัวบน','','mmHg',140,null],['dbp','ความดันตัวล่าง','','mmHg',90,null]];
+let L=[],LDEF={cu:[],th:{}},ldraft=null,lOrig='',lDelArmed=false,labWho=null,labItem=null,lcur={id:null,v:{}};
+const fv=x=>String(Math.round(x*100)/100);
+function labDefs(){return[...LABP.map(p=>({k:p[0],n:p[1],h:p[2],u:p[3],hi:p[4],lo:p[5]})),...(LDEF.cu||[]).map(c=>({k:c.k,n:c.n,h:'',u:c.u||'',hi:null,lo:null,my:1}))]}
+const labDef=k=>labDefs().find(d=>d.k===k);
+function thr(k){const o=(LDEF.th||{})[k];if(o)return{hi:o.hi==null?null:+o.hi,lo:o.lo==null?null:+o.lo};const d=labDef(k)||{};return{hi:d.hi==null?null:d.hi,lo:d.lo==null?null:d.lo}}
+function flagOf(k,x){const t=thr(k);return t.hi!=null&&x>t.hi?'hi':t.lo!=null&&x<t.lo?'lo':''}
+const flagTxt=(k,f,long)=>{const t=thr(k);return f==='hi'?`${long?'เกินเกณฑ์ที่ตั้งไว้':'เกิน'} ${fv(t.hi)}`:f==='lo'?`${long?'ต่ำกว่าเกณฑ์ที่ตั้งไว้':'ต่ำกว่า'} ${fv(t.lo)}`:''};
+const thrTxt=k=>{const t=thr(k);return[t.lo!=null?`ไม่ต่ำกว่า ${fv(t.lo)}`:'',t.hi!=null?`ไม่เกิน ${fv(t.hi)}`:''].filter(Boolean).join(' · ')};
+const labSort=(a,b)=>a.d<b.d?-1:a.d>b.d?1:(a.c||0)-(b.c||0);
+const labWhos=()=>{const c={};for(const r of L)c[r.w||'']=(c[r.w||'']||0)+1;return Object.keys(c).sort((a,b)=>c[b]-c[a]||(a<b?-1:1))};
+const whoLbl=w=>w||'ไม่ระบุชื่อ';
+function labsOf(w){return L.filter(r=>(r.w||'')===(w||'')).sort(labSort)}
+/* value of item k before record r (same person) */
+function prevOf(r,k){const list=labsOf(r.w).filter(x=>x.id!==r.id&&labSort(x,r)<0&&x.v[k]!=null);return list.length?list[list.length-1]:null}
+const diffTxt=(x,p)=>{const d=Math.round((x-p)*100)/100;return d>0?`↑ ${fv(d)}`:d<0?`↓ ${fv(-d)}`:'เท่าเดิม'};
+function fixWho(){const ws=labWhos();if(!ws.includes(labWho||''))labWho=ws.length?(L.slice().sort(labSort).pop().w||''):null;return ws}
+/* list screen */
+function renderLabs(){
+  const ws=fixWho(),rs=labWho===null?[]:labsOf(labWho),last=rs[rs.length-1];
+  $('lSub').textContent=L.length?`ตรวจ ${rs.length} ครั้ง${last?` · ล่าสุด ${thd(parse(last.d))}`:''}`:'จดผลเลือดและค่าตรวจ เทียบกับครั้งก่อน';
+  $('lWho').hidden=ws.length<2;$('lWho').innerHTML=ws.map(w=>`<button class="chip ${w===labWho?'on':''}" data-lwho="${esc(w)}">${esc(whoLbl(w))}</button>`).join('');
+  if(!rs.length){$('labs').innerHTML=`<div class="empty">ยังไม่มีผลตรวจ<br>กด + เพื่อจดผลตรวจครั้งแรก</div>`;return}
+  const rows=labDefs().map(d=>{const has=rs.filter(r=>r.v[d.k]!=null);if(!has.length)return'';const r=has[has.length-1],x=r.v[d.k],p=has.length>1?has[has.length-2].v[d.k]:null,f=flagOf(d.k,x);
+    return`<div class="lr" data-li="${esc(d.k)}"><div><b>${esc(d.n)}</b>${d.h?` <small>${esc(d.h)}</small>`:''}<small class="ln">${thd(parse(r.d))}${p!=null?` · ครั้งก่อน ${fv(p)} · ${diffTxt(x,p)}`:''}${f?` · <em class="lf">${flagTxt(d.k,f)}</em>`:''}</small></div><span class="lv ${f?'lf':''}">${fv(x)} <small>${esc(d.u)}</small></span></div>`}).join('');
+  $('labs').innerHTML=`<div class="card"><h2>ค่าล่าสุด</h2><p class="sub">แตะรายการเพื่อดูแนวโน้มและตั้งเกณฑ์เตือน</p>${rows}</div><div class="day"><span><b>ครั้งที่ตรวจ</b></span><span>${rs.length} ครั้ง</span></div>`+rs.slice().reverse().map(labHTML).join('');
+}
+function labHTML(r){const defs=labDefs().filter(d=>r.v[d.k]!=null),nf=defs.filter(d=>flagOf(d.k,r.v[d.k])).length;
+  return`<div class="lab" data-lab="${esc(r.id)}"><div class="mh"><b>${thd(parse(r.d))}</b><span>${nf?`<em class="lf">นอกเกณฑ์ ${nf}</em>`:''}</span></div><p>${defs.map(d=>{const f=flagOf(d.k,r.v[d.k]);return`<span class="${f?'lf':''}">${esc(d.n)} ${fv(r.v[d.k])}</span>`}).join(' · ')}</p>${r.s?`<p class="sub" style="margin:4px 0 0;white-space:pre-wrap">${esc(r.s)}</p>`:''}</div>`}
+/* one item: trend + limits */
+function renderLabItem(){const d=labDef(labItem);if(!d){show('labs');return}
+  const rs=labsOf(labWho).filter(r=>r.v[d.k]!=null),t=thr(d.k);
+  $('liTitle').textContent=d.n;$('liSub').textContent=[d.h,d.u,labWhos().length>1?whoLbl(labWho):''].filter(Boolean).join(' · ');
+  $('liHi').value=t.hi!=null?fv(t.hi):'';$('liLo').value=t.lo!=null?fv(t.lo):'';$('liUnit').textContent=d.u;
+  $('liFig').innerHTML=rs.length?labChart(rs,d.k,t):'<p class="sub">ยังไม่มีค่านี้</p>';
+  $('liList').innerHTML=rs.slice().reverse().map((r,i,a)=>{const x=r.v[d.k],p=a[i+1]?a[i+1].v[d.k]:null,f=flagOf(d.k,x);
+    return`<div class="fl"><span>${thd(parse(r.d))}${p!=null?` <small class="sub">${diffTxt(x,p)}</small>`:''}</span><b class="${f?'lf':''}">${fv(x)}${f?' !':''}</b></div>`}).join('');
+}
+function labChart(rs,k,t){const W=320,H=150,P=[28,14,22,12];const vs=rs.map(r=>r.v[k]),lines=[t.hi,t.lo].filter(v=>v!=null);
+  let mn=Math.min(...vs,...lines),mx=Math.max(...vs,...lines);if(mn===mx){mn-=1;mx+=1}const pd=(mx-mn)*.15;mn-=pd;mx+=pd;
+  const X=i=>rs.length<2?(P[0]+W-P[1])/2:P[0]+i*(W-P[0]-P[1])/(rs.length-1),Y=v=>P[3]+(mx-v)/(mx-mn)*(H-P[2]-P[3]);
+  let s=lines.map(v=>`<line x1="${P[0]}" x2="${W-P[1]}" y1="${Y(v)}" y2="${Y(v)}" stroke="#d9603b" stroke-dasharray="4 4" stroke-width="1.2" opacity=".7"/><text x="2" y="${Y(v)+4}" font-size="10" fill="#d9603b">${fv(v)}</text>`).join('');
+  if(rs.length>1)s+=`<polyline fill="none" stroke="var(--plum)" stroke-width="2" points="${vs.map((v,i)=>`${X(i)},${Y(v)}`).join(' ')}"/>`;
+  s+=vs.map((v,i)=>{const f=flagOf(k,v);return`<circle cx="${X(i)}" cy="${Y(v)}" r="4" fill="${f?'#d9603b':'var(--plum)'}"/>${rs.length<=8||i===rs.length-1||i===0?`<text x="${X(i)}" y="${Y(v)-8}" font-size="11" text-anchor="middle" fill="var(--ink)">${fv(v)}</text>`:''}`}).join('');
+  const dl=i=>{const d=parse(rs[i].d);return`${d.getDate()} ${TM[d.getMonth()]} ${String(d.getFullYear()+543).slice(2)}`};
+  s+=`<text x="${X(0)}" y="${H-4}" font-size="10" fill="var(--soft)" text-anchor="${rs.length<2?'middle':'start'}">${dl(0)}</text>`+(rs.length>1?`<text x="${X(rs.length-1)}" y="${H-4}" font-size="10" fill="var(--soft)" text-anchor="end">${dl(rs.length-1)}</text>`:'');
+  return`<svg viewBox="0 0 ${W} ${H}" class="lchart">${s}</svg>`}
+function saveThr(){const k=labItem;if(!k)return;const rd=id=>{const v=$(id).value.trim();return v?num(v):null};
+  const hi=rd('liHi'),lo=rd('liLo');if($('liHi').value.trim()&&hi==null||$('liLo').value.trim()&&lo==null){toast('ใส่เป็นตัวเลขนะ');return}
+  LDEF.th=Object.assign({},LDEF.th,{[k]:{hi,lo}});LDEF.u=Date.now();DB.setMeta('labdef',LDEF).catch(()=>{});renderLabItem();renderLabs();labCard();toast('ตั้งเกณฑ์แล้ว')}
+$('liHi').addEventListener('change',saveThr);$('liLo').addEventListener('change',saveThr);
+/* checkup form */
+function lState(){return{id:lcur.id,d:$('l-date').value,w:$('l-who').value,v:Object.assign({},lcur.v),s:$('l-note').value}}
+function lEmpty(){return!Object.keys(lcur.v).length&&!$('l-note').value.trim()}
+function renderLabForm(){
+  const w=$('l-who').value.trim(),dv=$('l-date').value,ws=labWhos().filter(Boolean);
+  $('lNames').innerHTML=ws.map(n=>`<button class="chip ${n===w?'on':''}" data-lname="${esc(n)}">${esc(n)}</button>`).join('');
+  $('lToday').classList.toggle('on',dv===ymd(new Date()));
+  const ex=L.find(x=>x.id===lcur.id),me={id:lcur.id||'~',w,d:dv||'9999',c:ex&&ex.d===dv?ex.c||0:Infinity};
+  $('lRows').innerHTML=labDefs().map(d=>{const x=lcur.v[d.k],p=prevOf(me,d.k),f=x!=null?flagOf(d.k,x):'';
+    return`<div class="lrow"><label for="lv-${esc(d.k)}"><b>${esc(d.n)}</b>${d.h?` <small>${esc(d.h)}</small>`:''}<small class="ln">${p?`ครั้งก่อน ${fv(p.v[d.k])} (${thd(parse(p.d))})`:''}${p&&thrTxt(d.k)?' · ':''}${thrTxt(d.k)?'เกณฑ์ '+thrTxt(d.k):''}</small></label><input id="lv-${esc(d.k)}" data-lv="${esc(d.k)}" class="${f?'lf':''}" inputmode="decimal" autocomplete="off" value="${x!=null?fv(x):''}" placeholder="—"><span>${esc(d.u)}</span></div>`}).join('');
+}
+function fillLab(st,isEdit){lcur={id:st.id,v:Object.assign({},st.v||{})};$('l-date').value=st.d||ymd(new Date());$('l-who').value=st.w||'';$('l-note').value=st.s||'';$('lcn').value='';$('lcu').value='';
+  $('labTitle').textContent=isEdit?'แก้ผลตรวจ':'ผลตรวจใหม่';$('ldel').hidden=!isEdit;armLDel(false)}
+function openLab(r){
+  if(r)fillLab(r,true);else fillLab({id:null,w:labWho||''},false);
+  lOrig=JSON.stringify(lState());
+  if(ldraft&&ldraft.id===(r?r.id:null))fillLab(ldraft,!!r);
+  show('lab');renderLabForm();
+}
+$('lRows').addEventListener('input',e=>{const i=e.target.closest('[data-lv]');if(!i)return;const k=i.dataset.lv,v=i.value.trim(),n=v?parseFloat(v.replace(',','.')):null;
+  if(n!=null&&isFinite(n)&&n>=0)lcur.v[k]=n;else delete lcur.v[k];i.classList.toggle('lf',lcur.v[k]!=null&&!!flagOf(k,lcur.v[k]));saveDraftSoon()});
+$('l-who').addEventListener('input',()=>{renderLabForm();saveDraftSoon()});
+$('l-date').addEventListener('input',()=>{renderLabForm();saveDraftSoon()});
+$('l-note').addEventListener('input',saveDraftSoon);
+function addLabItem(){const n=$('lcn').value.trim();if(!n){$('lcn').focus();return}
+  if(labDefs().some(d=>d.n.toLowerCase()===n.toLowerCase())){toast('มีรายการนี้แล้ว');return}
+  LDEF.cu=[...(LDEF.cu||[]),{k:'c'+newId(),n,u:$('lcu').value.trim()}];LDEF.u=Date.now();DB.setMeta('labdef',LDEF).catch(()=>{});
+  $('lcn').value='';$('lcu').value='';renderLabForm();toast(`เพิ่ม ${n} แล้ว ครั้งหน้าจะมีให้กรอกเลย`)}
+async function saveLab(){
+  const d=$('l-date').value;if(!d){toast('ใส่วันที่ตรวจก่อนนะ');return}
+  const bad=[...document.querySelectorAll('[data-lv]')].find(i=>i.value.trim()&&lcur.v[i.dataset.lv]==null);if(bad){toast('ใส่ค่าเป็นตัวเลขนะ');bad.focus();return}
+  if(!Object.keys(lcur.v).length){toast('ใส่ค่าที่ตรวจอย่างน้อย 1 ค่านะ');return}
+  const now=Date.now(),data={d,w:$('l-who').value.trim(),v:Object.assign({},lcur.v),s:$('l-note').value,u:now};
+  let r=L.find(x=>x.id===lcur.id);const wasEdit=!!r;
+  if(r)Object.assign(r,data);else{r=Object.assign({id:lcur.id||newId(),c:now},data);L.push(r)}
+  try{await DB.putIn('labs',[r])}catch(_){toast('บันทึกไม่สำเร็จ พื้นที่ในเครื่องอาจเต็ม');return}
+  ldraft=null;DB.setMeta('ldraft',null).catch(()=>{});curScr='saved';labWho=r.w;
+  const nf=Object.keys(r.v).filter(k=>flagOf(k,r.v[k])).length;
+  renderAll();show('labs');toast(`${wasEdit?'แก้แล้ว':'บันทึกผลตรวจแล้ว'}${nf?` · นอกเกณฑ์ ${nf} ค่า`:''}`);
+}
+function armLDel(on){lDelArmed=on;const b=$('ldel');b.classList.toggle('sure',on);b.textContent=on?'แตะอีกครั้งเพื่อยืนยันลบ':'ลบผลตรวจนี้'}
+async function delLab(){if(!lDelArmed){armLDel(true);return}
+  const id=lcur.id;L=L.filter(x=>x.id!==id);await DB.delIn('labs',id).catch(()=>{});
+  ldraft=null;DB.setMeta('ldraft',null).catch(()=>{});curScr='saved';renderAll();show('labs');toast('ลบแล้ว')}
+function labClick(T){
+  const lw=T.closest('[data-lwho]');if(lw){labWho=lw.dataset.lwho;renderLabs();return true}
+  const li=T.closest('[data-li]');if(li){labItem=li.dataset.li;show('labi');return true}
+  const lb=T.closest('[data-lab]');if(lb){const r=L.find(x=>x.id===lb.dataset.lab);if(r)openLab(r);return true}
+  const ln=T.closest('[data-lname]');if(ln){$('l-who').value=$('l-who').value.trim()===ln.dataset.lname?'':ln.dataset.lname;renderLabForm();saveDraftSoon();return true}
+  if(T.closest('#lToday')){$('l-date').value=ymd(new Date());renderLabForm();saveDraftSoon();return true}
+  if(T.closest('#lAdd')){addLabItem();return true}
+  if(T.closest('#ldel')){delLab();return true}
+  return false;
+}
+function labCard(){const ws=fixWho(),rs=labWho===null?[]:labsOf(labWho),last=rs[rs.length-1];
+  const fl=last?labDefs().filter(d=>last.v[d.k]!=null&&flagOf(d.k,last.v[d.k])):[];
+  $('labCard').innerHTML=`<h2>ผลตรวจสุขภาพ</h2><p class="sub">${last?`ตรวจ ${L.length} ครั้ง · ล่าสุด ${thd(parse(last.d))}${ws.length>1?` (${esc(whoLbl(labWho))})`:''}`:'จดค่าเลือด เช่น eGFR น้ำตาล ไต LDL แล้วดูว่าขึ้นหรือลงจากครั้งก่อน'}</p>${fl.map(d=>`<div class="fl"><span>${esc(d.n)}</span><b class="lf">${fv(last.v[d.k])} ${esc(d.u)}</b></div>`).join('')}<button class="btn light" data-go="labs">${L.length?'ดูผลตรวจ':'จดผลตรวจครั้งแรก'}</button>`}
+/* checkups in summaries */
+const labsIn=(a,b)=>L.filter(r=>{const d=parse(r.d);return d>=a&&d<b}).sort(labSort);
+function labSumCard(id,a,b){const el=$(id),rs=labsIn(a,b);el.hidden=!rs.length;if(!rs.length)return;const many=labWhos().length>1;
+  el.innerHTML='<h2>ผลตรวจสุขภาพ</h2>'+rs.map(r=>`<div class="sub" style="margin-top:6px">${thd(parse(r.d))}${many?` · ${esc(whoLbl(r.w))}`:''}</div>`+labDefs().filter(d=>r.v[d.k]!=null).map(d=>{const x=r.v[d.k],p=prevOf(r,d.k),f=flagOf(d.k,x);
+    return`<div class="fl"><span>${esc(d.n)}${p?` <small class="sub">${diffTxt(x,p.v[d.k])}</small>`:''}</span><b class="${f?'lf':''}">${fv(x)} ${esc(d.u)}</b></div>`}).join('')).join('')}
+function labText(a,b){const rs=labsIn(a,b);if(!rs.length)return'';let t='\n--- ผลตรวจสุขภาพ ---\n';
+  for(const r of rs){t+=`[ตรวจวันที่ ${thd(parse(r.d))}]${r.w?` ผลของ: ${r.w}`:''}\n`;
+    for(const d of labDefs())if(r.v[d.k]!=null){const x=r.v[d.k],p=prevOf(r,d.k),f=flagOf(d.k,x);
+      t+=`- ${d.n}${d.h?` (${d.h})`:''}: ${fv(x)} ${d.u}${p?` · ครั้งก่อน ${fv(p.v[d.k])} เมื่อ ${thd(parse(p.d))}`:''}${f?` · ${flagTxt(d.k,f,1)}`:''}\n`}
+    if(r.s)t+=`โน้ต: ${r.s.replace(/\n/g,' ')}\n`}
+  return t}
+
 /* ---------- summaries ---------- */
 let wOff=0,mOff=0,sumYear=false,wData=[],mData=[],wRange=null,mRange=null,sumView='week';
 const weekStart=o=>{const d=new Date(TODAY.getFullYear(),TODAY.getMonth(),TODAY.getDate());d.setDate(d.getDate()-((d.getDay()+6)%7)+o*7);return d};
@@ -535,7 +661,7 @@ function renderWeek(){
   const a=weekStart(wOff),b=new Date(a);b.setDate(b.getDate()+7);const e2=new Date(b);e2.setDate(e2.getDate()-1);
   $('wLbl').textContent=`${a.getDate()} ${TM[a.getMonth()]} – ${e2.getDate()} ${TM[e2.getMonth()]} ${e2.getFullYear()+543}`;
   wData=inRange(a,b);$('wHead').textContent=headline(wData);
-  tally('wTally','wCount',wData);keyList('wKey',wData);drawWeek();$('out-week').hidden=true;wRange=[a,b];aimSumCard('wAims',a,b);foodCard('wFood',a,b,'w');
+  tally('wTally','wCount',wData);keyList('wKey',wData);drawWeek();$('out-week').hidden=true;wRange=[a,b];aimSumCard('wAims',a,b);labSumCard('wLabs',a,b);foodCard('wFood',a,b,'w');
 }
 const wfig=$('wfig');
 function drawWeek(){
@@ -565,7 +691,7 @@ function renderSumYear(){
   const mx=Math.max(.5,...has.map(x=>Math.abs(x[0])));
   $('ybars').innerHTML=ms.map((v,i)=>{const h=v===null?0:Math.max(6,Math.abs(v)/mx*95),c=v===null?'':col(clampM(v*1.5));
     return`<div class="yb" data-yb="${i}"><div class="up">${v>0?`<i style="height:${h}%;background:${c}"></i>`:''}</div><div class="dn">${v!==null&&v<=0?`<i style="height:${h}%;background:${c}"></i>`:''}</div><small>${TM[i].replace(/\./g,'')}</small></div>`}).join('');
-  tally('mTally','mCount',mData);keyList('mKey',mData,6);$('out-month').hidden=true;mRange=[new Date(y,0,1),new Date(y+1,0,1)];aimSumCard('mAims',mRange[0],mRange[1]);foodCard('mFood',mRange[0],mRange[1],'y');
+  tally('mTally','mCount',mData);keyList('mKey',mData,6);$('out-month').hidden=true;mRange=[new Date(y,0,1),new Date(y+1,0,1)];aimSumCard('mAims',mRange[0],mRange[1]);labSumCard('mLabs',mRange[0],mRange[1]);foodCard('mFood',mRange[0],mRange[1],'y');
 }
 function renderMonth(){
   $('ycard').hidden=!sumYear;$('mcard').hidden=sumYear;
@@ -580,16 +706,16 @@ function renderMonth(){
   let h=['จ','อ','พ','พฤ','ศ','ส','อา'].map(d=>`<i>${d}</i>`).join('')+'<span style="visibility:hidden"></span>'.repeat((a.getDay()+6)%7);
   for(let d=1;d<=new Date(b-1).getDate();d++){const k=ymd(new Date(a.getFullYear(),a.getMonth(),d)),day=BD[k];
     h+=`<span class="${day?'has':''} ${k===ymd(TODAY)?'today':''}" ${day?`style="--c:${col(clampM(avg(day)))}"`:''}>${d}</span>`}
-  $('cal').innerHTML=h;tally('mTally','mCount',mData);keyList('mKey',mData);$('out-month').hidden=true;mRange=[a,b];aimSumCard('mAims',a,b);foodCard('mFood',a,b,'m');
+  $('cal').innerHTML=h;tally('mTally','mCount',mData);keyList('mKey',mData);$('out-month').hidden=true;mRange=[a,b];aimSumCard('mAims',a,b);labSumCard('mLabs',a,b);foodCard('mFood',a,b,'m');
 }
 $('lg').innerHTML=[-2,-1,0,1,2].map(m=>`<em style="background:${col(m)}"></em>`).join('');
 
 function asText(kind){
   const a=kind==='week'?wData:mData,lbl=kind==='week'?$('wLbl').textContent:$('mLbl').textContent;
-  const r=kind==='week'?wRange:mRange,ft=r?foodText(r[0],r[1],kind==='week'?'w':sumYear?'y':'m'):'',at=r?aimText(r[0],r[1]):'';
-  let t=`บันทึกความรู้สึก${ft?'และการกิน':''} ${lbl} (${a.length} บันทึก)\nช่วยสรุปว่าช่วงนี้อารมณ์เป็นอย่างไร มีเรื่องอะไรสำคัญ${at?' เป้าหมายคืบหน้าแค่ไหน':''}${ft?' การกินเป็นอย่างไรเทียบกับเป้า อาหารกับความรู้สึกสัมพันธ์กันไหม':''} และมีอะไรที่ควรสังเกต\n`;
+  const r=kind==='week'?wRange:mRange,ft=r?foodText(r[0],r[1],kind==='week'?'w':sumYear?'y':'m'):'',at=r?aimText(r[0],r[1]):'',lt=r?labText(r[0],r[1]):'';
+  let t=`บันทึกความรู้สึก${ft?'และการกิน':''} ${lbl} (${a.length} บันทึก)\nช่วยสรุปว่าช่วงนี้อารมณ์เป็นอย่างไร มีเรื่องอะไรสำคัญ${at?' เป้าหมายคืบหน้าแค่ไหน':''}${lt?' ผลตรวจสุขภาพเปลี่ยนไปจากครั้งก่อนอย่างไร':''}${ft?' การกินเป็นอย่างไรเทียบกับเป้า อาหารกับความรู้สึกสัมพันธ์กันไหม':''} และมีอะไรที่ควรสังเกต\n`;
   for(const e of a){const d=parse(e.d);t+=`\n[วัน${TDF[d.getDay()]} ${thd(d)} ${hm(d)}] ${e.t} · รู้สึก: ${ML[e.m+2]}${aimById(e.g)?` · เป้าหมาย: ${aimById(e.g).t}`:''}${e.s?'\n'+e.s:''}${e.p&&e.p.length?`\n(แนบรูป ${e.p.length} รูป)`:''}\n`}
-  return t+at+ft;
+  return t+at+lt+ft;
 }
 async function copyText(t){
   try{await navigator.clipboard.writeText(t);return true}catch(_){}
@@ -602,18 +728,19 @@ document.querySelectorAll('[data-copy]').forEach(b=>b.onclick=async()=>{
 
 /* ---------- backup / import ---------- */
 let bkMap={};
-const pending=()=>[...E,...M,...A].filter(e=>bkMap[e.id]===undefined||(e.u||0)>bkMap[e.id]);
+const pending=()=>[...E,...M,...A,...L].filter(e=>bkMap[e.id]===undefined||(e.u||0)>bkMap[e.id]);
 const isMeal=x=>Array.isArray(x.it);
 const isAim=x=>Array.isArray(x.st);
-const foodExtra=()=>({days:Object.values(DAYS),goal:GIN,myfoods:MYF});
+const isLab=x=>!!x.v&&typeof x.v==='object'&&!Array.isArray(x.v);
+const foodExtra=()=>({days:Object.values(DAYS),goal:GIN,myfoods:MYF,labdef:LDEF});
 function markBacked(list){for(const e of list)bkMap[e.id]=e.u||0;DB.setMeta('bkmap',bkMap).catch(()=>{});lsSet('lastBackup',new Date().toISOString());bkInfo();remindCheck()}
 function bkInfo(){
   const pn=pending().length,dd=!!lsGet('daysDirty'),nb=$('bkNew');nb.disabled=!pn&&!dd;nb.textContent=pn?`สำรองเรื่องใหม่ (${pn} เรื่อง)`:dd?'สำรองเรื่องใหม่ (น้ำและน้ำหนัก)':'สำรองครบแล้ว ไม่มีเรื่องใหม่';nb.style.opacity=pn||dd?1:.5;
   const n=[...E,...M].reduce((s,e)=>s+(e.p?e.p.length:0),0),last=lsGet('lastBackup');
   const days=last?Math.floor((Date.now()-new Date(last))/864e5):null;
-  $('bkInfo').textContent=`${E.length} บันทึก · ${M.length} มื้อ · ${A.length} เป้าหมาย · รูป ${n} รูป · สำรองล่าสุด: ${last?thd(new Date(last))+(days>0?` (${days} วันก่อน)`:' (วันนี้)'):'ยังไม่เคยสำรอง'}`;
+  $('bkInfo').textContent=`${E.length} บันทึก · ${M.length} มื้อ · ${A.length} เป้าหมาย · ${L.length} ผลตรวจ · รูป ${n} รูป · สำรองล่าสุด: ${last?thd(new Date(last))+(days>0?` (${days} วันก่อน)`:' (วันนี้)'):'ยังไม่เคยสำรอง'}`;
   $('bkCard').classList.toggle('warn',pn>0);
-  $('verLbl').textContent=`สมุดใจ เวอร์ชัน ${VER}`;goalCard();aimCard();
+  $('verLbl').textContent=`สมุดใจ เวอร์ชัน ${VER}`;goalCard();aimCard();labCard();
 }
 async function saveFile(blob,name,type){
   const file=new File([blob],name,{type});
@@ -648,23 +775,25 @@ async function smallList(list){const out=[];for(const e of list){const c=Object.
 const kb=b=>b>=1048576?(b/1048576).toFixed(1)+' MB':Math.max(1,Math.round(b/1024))+' KB';
 async function exportZip(onlyNew){
   if(typeof JSZip==='undefined'){toast('สำรองแบบ .zip ไม่ได้ ลองแบบ .json แทน');return}
-  const list=onlyNew?pending():[...E,...M,...A];
+  const list=onlyNew?pending():[...E,...M,...A,...L];
   if(!list.length&&!(onlyNew&&lsGet('daysDirty'))){toast('สำรองครบแล้ว ไม่มีเรื่องใหม่');return}
   toast('กำลังเตรียมไฟล์…');
-  const zip=new JSZip(),small=await smallList(list.filter(x=>!isAim(x)));
+  const zip=new JSZip(),small=await smallList(list.filter(x=>!isAim(x)&&!isLab(x)));
   const out=small.map(e=>{const c=Object.assign({},e);c.p=(e.p||[]).map((d,i)=>{const name=`photos/${e.id}-${i+1}.jpg`;zip.file(name,d.slice(d.indexOf(',')+1),{base64:true});return name});return c});
-  zip.file('data.json',JSON.stringify(Object.assign({app:'samudjai',version:VER,exported:new Date().toISOString(),kind:onlyNew?'new':'all',entries:out.filter(x=>!isMeal(x)),meals:out.filter(isMeal),aims:list.filter(isAim)},foodExtra())));
+  zip.file('data.json',JSON.stringify(Object.assign({app:'samudjai',version:VER,exported:new Date().toISOString(),kind:onlyNew?'new':'all',entries:out.filter(x=>!isMeal(x)),meals:out.filter(isMeal),aims:list.filter(isAim),labs:list.filter(isLab)},foodExtra())));
   const blob=await zip.generateAsync({type:'blob',compression:'STORE'});
   if(await saveFile(blob,`samudjai-${onlyNew?'new':'all'}-${stamp()}.zip`,'application/zip')){markBacked(list);lsSet('daysDirty','');toast(`สำรองแล้ว ${list.length} เรื่อง · ไฟล์ ${kb(blob.size)}`)}
 }
 async function exportJson(){
   toast('กำลังเตรียมไฟล์…');
-  const blob=new Blob([JSON.stringify(Object.assign({app:'samudjai',version:VER,exported:new Date().toISOString(),entries:await smallList(E),meals:await smallList(M),aims:A},foodExtra()))],{type:'application/json'});
-  if(await saveFile(blob,`samudjai-all-${stamp()}.json`,'application/json')){markBacked([...E,...M,...A]);lsSet('daysDirty','');toast(`สำรองแล้ว ${E.length+M.length+A.length} เรื่อง · ไฟล์ ${kb(blob.size)}`)}
+  const blob=new Blob([JSON.stringify(Object.assign({app:'samudjai',version:VER,exported:new Date().toISOString(),entries:await smallList(E),meals:await smallList(M),aims:A,labs:L},foodExtra()))],{type:'application/json'});
+  if(await saveFile(blob,`samudjai-all-${stamp()}.json`,'application/json')){markBacked([...E,...M,...A,...L]);lsSet('daysDirty','');toast(`สำรองแล้ว ${E.length+M.length+A.length+L.length} เรื่อง · ไฟล์ ${kb(blob.size)}`)}
 }
 const validEntry=e=>e&&typeof e.id==='string'&&typeof e.d==='string'&&/^\d{4}-\d{2}-\d{2}/.test(e.d)&&Number.isInteger(e.m)&&e.m>=-2&&e.m<=2;
 const validAim=a=>a&&typeof a.id==='string'&&typeof a.t==='string'&&a.t.trim();
 const cleanAim=a=>({id:a.id,t:a.t,w:String(a.w||''),due:/^\d{4}-\d{2}-\d{2}$/.test(a.due)?a.due:'',st:(Array.isArray(a.st)?a.st:[]).filter(s=>s&&typeof s.t==='string').map(s=>({t:s.t,d:+s.d||0})),done:+a.done||0,c:+a.c||0,u:+a.u||0});
+const validLab=r=>r&&typeof r.id==='string'&&typeof r.d==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(r.d)&&r.v&&typeof r.v==='object'&&!Array.isArray(r.v);
+const cleanLab=r=>{const v={};for(const k in r.v){const n=+r.v[k];if(typeof k==='string'&&k.length<40&&isFinite(n)&&n>=0)v[k]=n}return{id:r.id,d:r.d,w:String(r.w||''),v,s:String(r.s||''),c:+r.c||0,u:+r.u||0}};
 const validMeal=m=>m&&typeof m.id==='string'&&typeof m.d==='string'&&/^\d{4}-\d{2}-\d{2}/.test(m.d)&&Array.isArray(m.it);
 function cleanMeal(m){const fx=Array.isArray(m.fx)?m.fx.filter(x=>typeof x==='string'):[];
   const it=m.it.filter(i=>i&&typeof i.n==='string').map(i=>{const o={n:i.n,u:String(i.u||'ส่วน'),q:+i.q>0?+i.q:1,tg:TIPS[i.tg]?i.tg:''};for(const x of NK)o[x]=+i[x]||0;return o});
@@ -681,8 +810,8 @@ async function importFile(file){
   }catch(_){toast('ไฟล์นี้เปิดไม่ได้ ใช้ไฟล์สำรองจากสมุดใจนะ');return}
   const inc=(data&&Array.isArray(data.entries)?data.entries:[]).filter(validEntry);
   const incM=(data&&Array.isArray(data.meals)?data.meals:[]).filter(validMeal),incD=(data&&Array.isArray(data.days)?data.days:[]).filter(d=>d&&/^\d{4}-\d{2}-\d{2}$/.test(d.k));
-  const incA=(data&&Array.isArray(data.aims)?data.aims:[]).filter(validAim);
-  if(!inc.length&&!incM.length&&!incD.length&&!incA.length){toast('ไม่พบบันทึกในไฟล์นี้');return}
+  const incA=(data&&Array.isArray(data.aims)?data.aims:[]).filter(validAim),incL=(data&&Array.isArray(data.labs)?data.labs:[]).filter(validLab);
+  if(!inc.length&&!incM.length&&!incD.length&&!incA.length&&!incL.length){toast('ไม่พบบันทึกในไฟล์นี้');return}
   const map=new Map(E.map(e=>[e.id,e]));const put=[];let added=0,updated=0;
   for(const e of inc){const x={id:e.id,d:e.d,t:String(e.t||ML[e.m+2]),m:e.m,s:String(e.s||''),p:Array.isArray(e.p)?e.p.filter(p=>typeof p==='string'&&p.startsWith('data:image/')):[],c:e.c||0,u:e.u||0};if(typeof e.g==='string'&&e.g)x.g=e.g;
     const old=map.get(e.id);
@@ -692,11 +821,16 @@ async function importFile(file){
   for(const m of incM){const x=cleanMeal(m),old=mm.get(x.id);if(!old){mm.set(x.id,x);putM.push(x);added++}else if(x.u>(old.u||0)){mm.set(x.id,x);putM.push(x);updated++}}
   const am=new Map(A.map(a=>[a.id,a])),putA=[];
   for(const a of incA){const x=cleanAim(a),old=am.get(x.id);if(!old){am.set(x.id,x);putA.push(x);added++}else if(x.u>(old.u||0)){am.set(x.id,x);putA.push(x);updated++}}
+  const lm=new Map(L.map(r=>[r.id,r])),putL=[];
+  for(const r of incL){const x=cleanLab(r),old=lm.get(x.id);if(!old){lm.set(x.id,x);putL.push(x);added++}else if(x.u>(old.u||0)){lm.set(x.id,x);putL.push(x);updated++}}
+  const ld=data.labdef;if(ld&&typeof ld==='object'){const ks=new Set((LDEF.cu||[]).map(c=>c.k));LDEF.cu=[...(LDEF.cu||[]),...(Array.isArray(ld.cu)?ld.cu:[]).filter(c=>c&&typeof c.k==='string'&&typeof c.n==='string'&&!ks.has(c.k)).map(c=>({k:c.k,n:c.n,u:String(c.u||'')}))];
+    if(ld.th&&typeof ld.th==='object'&&(+ld.u||0)>(LDEF.u||0)){const th={};for(const k in ld.th){const o=ld.th[k];if(o&&typeof o==='object')th[k]={hi:o.hi==null||!isFinite(+o.hi)?null:+o.hi,lo:o.lo==null||!isFinite(+o.lo)?null:+o.lo}}LDEF.th=Object.assign({},LDEF.th,th);LDEF.u=+ld.u}
+    DB.setMeta('labdef',LDEF).catch(()=>{})}
   const putD=[];for(const d of incD){const old=DAYS[d.k];if(!old||(d.u||0)>(old.u||0)){const x={k:d.k,w:num(d.w),wt:Math.max(0,+d.wt||0),run:!!d.run,u:d.u||0};DAYS[d.k]=x;putD.push(x)}}
   if(data.goal&&calcGoal(data.goal)&&(!GIN||(data.goal.u||0)>(GIN.u||0))){const g=data.goal;GIN={sex:g.sex==='f'?'f':'m',act:+g.act||1.4,age:num(g.age),h:num(g.h),w:num(g.w),t:num(g.t),k:num(g.k),p:num(g.p),u:g.u||0};GOAL=calcGoal(GIN);DB.setMeta('goal',GIN).catch(()=>{})}
   if(Array.isArray(data.myfoods)){const names=new Set(MYF.map(f=>f.n));for(const f of data.myfoods)if(f&&typeof f.n==='string'&&!names.has(f.n)&&isFinite(+f.k)){MYF.push({n:f.n,u:'ส่วน',k:+f.k,p:+f.p||0,c:0,f:0,na:0,sg:0,tg:'',my:1});names.add(f.n)}DB.setMeta('myfoods',MYF).catch(()=>{})}
-  try{await DB.putMany(put);await DB.putIn('meals',putM);await DB.putIn('days',putD);await DB.putIn('aims',putA)}catch(_){toast('นำเข้าไม่สำเร็จ พื้นที่ในเครื่องอาจเต็ม');return}
-  E=[...map.values()];M=[...mm.values()];A=[...am.values()];for(const x of [...put,...putM,...putA])bkMap[x.id]=x.u||0;DB.setMeta('bkmap',bkMap).catch(()=>{});renderAll();bkInfo();
+  try{await DB.putMany(put);await DB.putIn('meals',putM);await DB.putIn('days',putD);await DB.putIn('aims',putA);await DB.putIn('labs',putL)}catch(_){toast('นำเข้าไม่สำเร็จ พื้นที่ในเครื่องอาจเต็ม');return}
+  E=[...map.values()];M=[...mm.values()];A=[...am.values()];L=[...lm.values()];for(const x of [...put,...putM,...putA,...putL])bkMap[x.id]=x.u||0;DB.setMeta('bkmap',bkMap).catch(()=>{});renderAll();bkInfo();
   if(!added&&!updated&&putD.length){toast(`นำเข้าแล้ว ข้อมูลน้ำและน้ำหนัก ${putD.length} วัน`);return}
   toast(added||updated?`นำเข้าแล้ว เพิ่มใหม่ ${added} เรื่อง${updated?` อัปเดต ${updated} เรื่อง`:''}`:'ทุกเรื่องในไฟล์มีอยู่แล้ว ไม่มีอะไรซ้ำ');
 }
@@ -707,30 +841,34 @@ $('imBtn').onclick=()=>$('imFile').click();
 $('imFile').addEventListener('change',ev=>{const f=ev.target.files[0];ev.target.value='';if(f)importFile(f)});
 
 /* ---------- navigation ---------- */
-const SCR=['list','new','week','month','more','food','meal','goal','aims','aim'];
-const NAVOF={week:'sum',month:'sum',goal:'more',aims:'more',aim:'more'};
+const SCR=['list','new','week','month','more','food','meal','goal','aims','aim','labs','labi','lab'];
+const NAVOF={week:'sum',month:'sum',goal:'more',aims:'more',aim:'more',labs:'more',labi:'more',lab:'more'};
 function show(v){
   if(v==='sum')v=sumView;
   if(v==='week'||v==='month')sumView=v;
   if(curScr==='new'&&v!=='new'){flushDraft();if(draft)toast('เก็บที่พิมพ์ไว้ให้แล้ว กด + เพื่อพิมพ์ต่อ')}
   if(curScr==='aim'&&v!=='aim'){flushDraft();if(adraft)toast('เก็บที่พิมพ์ไว้ให้แล้ว แตะเป้าเดิมหรือกด + เพื่อพิมพ์ต่อ')}
+  if(curScr==='lab'&&v!=='lab'){flushDraft();if(ldraft)toast('เก็บที่จดไว้ให้แล้ว แตะผลตรวจเดิมหรือกด + เพื่อจดต่อ')}
   if(curScr==='meal'&&v!=='meal'){flushDraft();if(mdraft)toast('เก็บที่จดไว้ให้แล้ว กด + ในหน้าอาหารเพื่อจดต่อ')}
   if(v==='goal'&&curScr!=='goal')openGoal();
   curScr=v;
-  const sv=v==='new'||v==='meal'||v==='goal'||v==='aim',fab=$('fab');fab.textContent=sv?'บันทึก':'+';fab.classList.toggle('fsave',sv);fab.setAttribute('aria-label',sv?'บันทึก':v==='food'?'จดมื้อใหม่':v==='aims'?'เพิ่มเป้าหมาย':'บันทึกใหม่');
+  const sv=v==='new'||v==='meal'||v==='goal'||v==='aim'||v==='lab',fab=$('fab');fab.textContent=sv?'บันทึก':'+';fab.classList.toggle('fsave',sv);fab.setAttribute('aria-label',sv?'บันทึก':v==='food'?'จดมื้อใหม่':v==='aims'?'เพิ่มเป้าหมาย':v==='labs'||v==='labi'?'จดผลตรวจใหม่':'บันทึกใหม่');
   SCR.forEach(s=>$('s-'+s).hidden=s!==v);
   document.querySelectorAll('.nav [data-go]').forEach(b=>b.classList.toggle('on',b.dataset.go===(NAVOF[v]||v)));
   if(v==='week')drawWeek();
   if(v==='food')renderFood();
   if(v==='more')bkInfo();
   if(v==='aims')renderAims();
+  if(v==='labs')renderLabs();
+  if(v==='labi')renderLabItem();
   $('s-'+v).scrollTop=0;
 }
 document.addEventListener('click',ev=>{
   const T=ev.target;
-  if(T.closest('#fab')){curScr==='new'?save():curScr==='meal'?saveMeal():curScr==='goal'?saveGoal():curScr==='aim'?saveAim():curScr==='food'?openMeal(null):curScr==='aims'?openAim(null):openForm(null);return}
+  if(T.closest('#fab')){curScr==='new'?save():curScr==='meal'?saveMeal():curScr==='goal'?saveGoal():curScr==='aim'?saveAim():curScr==='lab'?saveLab():curScr==='labs'||curScr==='labi'?openLab(null):curScr==='food'?openMeal(null):curScr==='aims'?openAim(null):openForm(null);return}
   const g=T.closest('[data-go]');if(g){show(g.dataset.go);return}
   if(aimClick(T))return;
+  if(labClick(T))return;
   const pi=T.closest('[data-ph]');if(pi){const lb=document.createElement('div');lb.className='lb';lb.innerHTML=`<img src="${esc(pi.src)}" alt="">`;lb.onclick=()=>lb.remove();$('app').appendChild(lb);return}
   const cp=T.closest('[data-crop]');if(cp){const i=+cp.dataset.crop,arr=phArr();cropImage(arr[i]).then(d=>{if(d){arr[i]=d;renderPhotos();saveDraftSoon()}});return}
   const rp=T.closest('[data-rmph]');if(rp){phArr().splice(+rp.dataset.rmph,1);renderPhotos();saveDraftSoon();return}
@@ -765,7 +903,7 @@ document.addEventListener('click',ev=>{
   const yb=T.closest('[data-yb]');if(yb){mOff=offOf(new Date(monthOf(mOff).getFullYear(),+yb.dataset.yb,1));sumYear=false;renderMonth();return}
 });
 let tt;function toast(m){const t=$('toast');t.textContent=m;t.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('show'),2600)}
-function renderAll(){TODAY=new Date();renderList();renderWeek();renderMonth();renderFood();renderAims()}
+function renderAll(){TODAY=new Date();renderList();renderWeek();renderMonth();renderFood();renderAims();renderLabs();if(curScr==='labi')renderLabItem()}
 document.addEventListener('visibilitychange',()=>{if(document.hidden){flushDraft();return}
   const was=ymd(TODAY);TODAY=new Date();if(ymd(TODAY)!==was){if(sel===was)sel=ymd(TODAY);if(fSel===was)fSel=ymd(TODAY);renderAll()}});
 
@@ -823,7 +961,8 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)remindChec
   try{await DB.open();E=(await DB.all())||[];draft=(await DB.getMeta('draft'))||null;bkMap=(await DB.getMeta('bkmap'))||{};
     M=(await DB.allOf('meals'))||[];for(const d of (await DB.allOf('days'))||[])DAYS[d.k]=d;
     GIN=(await DB.getMeta('goal'))||null;GOAL=calcGoal(GIN);MYF=(await DB.getMeta('myfoods'))||[];mdraft=(await DB.getMeta('mdraft'))||null;
-    A=(await DB.allOf('aims'))||[];adraft=(await DB.getMeta('adraft'))||null}
+    A=(await DB.allOf('aims'))||[];adraft=(await DB.getMeta('adraft'))||null;
+    L=(await DB.allOf('labs'))||[];LDEF=Object.assign({cu:[],th:{}},(await DB.getMeta('labdef'))||{});ldraft=(await DB.getMeta('ldraft'))||null}
   catch(_){toast('เปิดที่เก็บข้อมูลไม่ได้ ถ้าใช้โหมดส่วนตัวอยู่ ให้ปิดก่อน')}
   renderAll();setTimeout(remindCheck,1500);
 })();
