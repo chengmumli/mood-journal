@@ -2,7 +2,7 @@
 'use strict';
 {
 const VER='1.4.0';
-const NEWS={'1.4.0':'บันทึกผลตรวจสุขภาพ: จดค่าเลือด เช่น eGFR น้ำตาล ไต LDL ดูว่าขึ้นหรือลงจากครั้งก่อน ตั้งเกณฑ์เตือนเองได้ และใส่ชื่อได้ว่าเป็นผลของใคร (อยู่ในเมนู อื่นๆ)','1.3.0':'เลือกหน้าจอ สว่าง หรือ มืด ได้เอง หรือให้ตามเครื่อง (อยู่ในเมนู อื่นๆ)','1.2.0':'รายการเป้าหมายที่อยากทำให้สำเร็จ: แบ่งขั้นตอนย่อยแล้วติ๊กไปทีละขั้น ตั้งวันที่อยากทำให้ได้ ผูกบันทึกความรู้สึกกับเป้า และสรุปเป้าหมายในหน้าสรุป (อยู่ในเมนู อื่นๆ)','1.1.1':'แก้ข้อความในหน้าเป้าหมายอาหาร ให้แชร์แอปให้คนอื่นใช้ได้','1.1.0':'เมนูอาหารใหม่: จดมื้ออาหาร นับแคลและโปรตีนจากตารางอาหารไทยในแอป จดน้ำและน้ำหนัก ตั้งเป้าตามคู่มือ บอกความรู้สึกหลังกิน และสรุปการกินในหน้าสรุป','1.0.5':'เตือนสำรองไฟล์สัปดาห์ละครั้ง ทุกวันศุกร์ 18:00','1.0.4':'ไฟล์สำรองเล็กลงมาก ย่อรูปตอนสำรอง เลือกขนาดรูปได้ เล็ก กลาง เต็ม','1.0.3':'เตือนสำรองไฟล์ทุกวันตอน 18:00 และปุ่มสำรองเฉพาะเรื่องใหม่ ไม่สำรองซ้ำ','1.0.2':'ครอปรูปได้ตอนเพิ่มรูป และแตะรูปในหน้าจดเพื่อครอปใหม่','1.0.1':'หลังอัปเดตจะขึ้นบอกว่าเป็นเวอร์ชันล่าสุดแล้ว และมีปุ่มตรวจหาเวอร์ชันใหม่ในเมนู อื่นๆ','1.0.0':'เวอร์ชันแรก: จดความรู้สึก แนบรูป สรุปสัปดาห์/เดือน/ปี และสำรองไฟล์'};
+const NEWS={'1.4.0':'บันทึกผลตรวจสุขภาพ: จดค่าเลือด เช่น eGFR น้ำตาล ไต LDL ดูว่าขึ้นหรือลงจากครั้งก่อน ตั้งเกณฑ์เตือนเองได้ และใส่ชื่อได้ว่าเป็นผลของใคร (เมนู สุขภาพ ที่แถบด้านล่าง)','1.3.0':'เลือกหน้าจอ สว่าง หรือ มืด ได้เอง หรือให้ตามเครื่อง (อยู่ในเมนู อื่นๆ)','1.2.0':'รายการเป้าหมายที่อยากทำให้สำเร็จ: แบ่งขั้นตอนย่อยแล้วติ๊กไปทีละขั้น ตั้งวันที่อยากทำให้ได้ ผูกบันทึกความรู้สึกกับเป้า และสรุปเป้าหมายในหน้าสรุป (อยู่ในเมนู อื่นๆ)','1.1.1':'แก้ข้อความในหน้าเป้าหมายอาหาร ให้แชร์แอปให้คนอื่นใช้ได้','1.1.0':'เมนูอาหารใหม่: จดมื้ออาหาร นับแคลและโปรตีนจากตารางอาหารไทยในแอป จดน้ำและน้ำหนัก ตั้งเป้าตามคู่มือ บอกความรู้สึกหลังกิน และสรุปการกินในหน้าสรุป','1.0.5':'เตือนสำรองไฟล์สัปดาห์ละครั้ง ทุกวันศุกร์ 18:00','1.0.4':'ไฟล์สำรองเล็กลงมาก ย่อรูปตอนสำรอง เลือกขนาดรูปได้ เล็ก กลาง เต็ม','1.0.3':'เตือนสำรองไฟล์ทุกวันตอน 18:00 และปุ่มสำรองเฉพาะเรื่องใหม่ ไม่สำรองซ้ำ','1.0.2':'ครอปรูปได้ตอนเพิ่มรูป และแตะรูปในหน้าจดเพื่อครอปใหม่','1.0.1':'หลังอัปเดตจะขึ้นบอกว่าเป็นเวอร์ชันล่าสุดแล้ว และมีปุ่มตรวจหาเวอร์ชันใหม่ในเมนู อื่นๆ','1.0.0':'เวอร์ชันแรก: จดความรู้สึก แนบรูป สรุปสัปดาห์/เดือน/ปี และสำรองไฟล์'};
 
 const ML=['เศร้ามาก','เศร้า','เฉยๆ','ดี','สุขมาก'];
 const col=m=>`var(--m${m})`;
@@ -576,7 +576,7 @@ function labChart(rs,k,t){const W=320,H=150,P=[28,14,22,12];const vs=rs.map(r=>r
   return`<svg viewBox="0 0 ${W} ${H}" class="lchart">${s}</svg>`}
 function saveThr(){const k=labItem;if(!k)return;const rd=id=>{const v=$(id).value.trim();return v?num(v):null};
   const hi=rd('liHi'),lo=rd('liLo');if($('liHi').value.trim()&&hi==null||$('liLo').value.trim()&&lo==null){toast('ใส่เป็นตัวเลขนะ');return}
-  LDEF.th=Object.assign({},LDEF.th,{[k]:{hi,lo}});LDEF.u=Date.now();DB.setMeta('labdef',LDEF).catch(()=>{});renderLabItem();renderLabs();labCard();toast('ตั้งเกณฑ์แล้ว')}
+  LDEF.th=Object.assign({},LDEF.th,{[k]:{hi,lo}});LDEF.u=Date.now();DB.setMeta('labdef',LDEF).catch(()=>{});renderLabItem();renderLabs();toast('ตั้งเกณฑ์แล้ว')}
 $('liHi').addEventListener('change',saveThr);$('liLo').addEventListener('change',saveThr);
 /* checkup form */
 function lState(){return{id:lcur.id,d:$('l-date').value,w:$('l-who').value,v:Object.assign({},lcur.v),s:$('l-note').value}}
@@ -632,9 +632,6 @@ function labClick(T){
   if(T.closest('#ldel')){delLab();return true}
   return false;
 }
-function labCard(){const ws=fixWho(),rs=labWho===null?[]:labsOf(labWho),last=rs[rs.length-1];
-  const fl=last?labDefs().filter(d=>last.v[d.k]!=null&&flagOf(d.k,last.v[d.k])):[];
-  $('labCard').innerHTML=`<h2>ผลตรวจสุขภาพ</h2><p class="sub">${last?`ตรวจ ${L.length} ครั้ง · ล่าสุด ${thd(parse(last.d))}${ws.length>1?` (${esc(whoLbl(labWho))})`:''}`:'จดค่าเลือด เช่น eGFR น้ำตาล ไต LDL แล้วดูว่าขึ้นหรือลงจากครั้งก่อน'}</p>${fl.map(d=>`<div class="fl"><span>${esc(d.n)}</span><b class="lf">${fv(last.v[d.k])} ${esc(d.u)}</b></div>`).join('')}<button class="btn light" data-go="labs">${L.length?'ดูผลตรวจ':'จดผลตรวจครั้งแรก'}</button>`}
 /* checkups in summaries */
 const labsIn=(a,b)=>L.filter(r=>{const d=parse(r.d);return d>=a&&d<b}).sort(labSort);
 function labSumCard(id,a,b){const el=$(id),rs=labsIn(a,b);el.hidden=!rs.length;if(!rs.length)return;const many=labWhos().length>1;
@@ -740,7 +737,7 @@ function bkInfo(){
   const days=last?Math.floor((Date.now()-new Date(last))/864e5):null;
   $('bkInfo').textContent=`${E.length} บันทึก · ${M.length} มื้อ · ${A.length} เป้าหมาย · ${L.length} ผลตรวจ · รูป ${n} รูป · สำรองล่าสุด: ${last?thd(new Date(last))+(days>0?` (${days} วันก่อน)`:' (วันนี้)'):'ยังไม่เคยสำรอง'}`;
   $('bkCard').classList.toggle('warn',pn>0);
-  $('verLbl').textContent=`สมุดใจ เวอร์ชัน ${VER}`;goalCard();aimCard();labCard();
+  $('verLbl').textContent=`สมุดใจ เวอร์ชัน ${VER}`;goalCard();aimCard();
 }
 async function saveFile(blob,name,type){
   const file=new File([blob],name,{type});
@@ -842,7 +839,7 @@ $('imFile').addEventListener('change',ev=>{const f=ev.target.files[0];ev.target.
 
 /* ---------- navigation ---------- */
 const SCR=['list','new','week','month','more','food','meal','goal','aims','aim','labs','labi','lab'];
-const NAVOF={week:'sum',month:'sum',goal:'more',aims:'more',aim:'more',labs:'more',labi:'more',lab:'more'};
+const NAVOF={week:'sum',month:'sum',goal:'more',aims:'more',aim:'more',labi:'labs',lab:'labs'};
 function show(v){
   if(v==='sum')v=sumView;
   if(v==='week'||v==='month')sumView=v;
